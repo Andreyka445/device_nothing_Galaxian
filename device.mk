@@ -59,6 +59,9 @@ PRODUCT_PACKAGES += \
 # Audio
 $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
 
+# Disable SurfaceFlinger background blur across ROMs with TARGET_ENABLE_BLUR ?= true
+TARGET_ENABLE_BLUR := false
+
 #Dolby
 $(call inherit-product, hardware/dolby/dolby.mk)
 
