@@ -323,6 +323,7 @@ debug.sf.earlyGl.app.duration.120=11600000
 debug.sf.enable_gl_backpressure=0
 debug.sf.enable_hwc_vds=0
 debug.sf.enable_transaction_tracing=false
+debug.sf.set_binder_thread_rt=1
 debug.sf.hwc.min.duration=2000000
 debug.sf.treat_170m_as_sRGB=1
 debug.sf.use_phase_offsets_as_durations=1

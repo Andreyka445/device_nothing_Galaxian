@@ -165,7 +165,8 @@
       "Values": [
         "set 11 -1 -1",
         "set 11 -1 10",
-        "set 11 -1 6"
+        "set 11 -1 6",
+        "set 11 -1 0"
       ],
       "DefaultIndex": 0,
       "ResetOnInit": true
@@ -203,6 +204,7 @@
         "0",
         "40",
         "60",
+        "80",
         "100"
       ],
       "DefaultIndex": 0,
@@ -211,7 +213,10 @@
     {
       "Name": "PowerHALAudioState",
       "Path": "vendor.powerhal.audio",
-      "Values": ["AUDIO_STREAMING_LOW_LATENCY", ""],
+      "Values": [
+        "AUDIO_STREAMING_LOW_LATENCY",
+        ""
+      ],
       "Type": "Property"
     },
     {
@@ -225,7 +230,9 @@
     },
     {
       "Name": "ADPF_OTHER",
-      "Paths": ["<AdpfConfig>:OTHER"],
+      "Paths": [
+        "<AdpfConfig>:OTHER"
+      ],
       "Values": [
         "ADPF_DEFAULT"
       ],
@@ -233,7 +240,9 @@
     },
     {
       "Name": "ADPF_HWUI",
-      "Paths": ["<AdpfConfig>:HWUI"],
+      "Paths": [
+        "<AdpfConfig>:HWUI"
+      ],
       "Values": [
         "ADPF_DEFAULT"
       ],
@@ -241,7 +250,9 @@
     },
     {
       "Name": "ADPF_SYSTEM_UI",
-      "Paths": ["<AdpfConfig>:SYSTEM_UI"],
+      "Paths": [
+        "<AdpfConfig>:SYSTEM_UI"
+      ],
       "Values": [
         "ADPF_SYSUI",
         "ADPF_DEFAULT"
@@ -251,7 +262,9 @@
     },
     {
       "Name": "ADPF_SYSUI",
-      "Paths": ["<AdpfConfig>:SYSUI"],
+      "Paths": [
+        "<AdpfConfig>:SYSUI"
+      ],
       "Values": [
         "ADPF_SYSUI",
         "ADPF_DEFAULT"
@@ -261,7 +274,9 @@
     },
     {
       "Name": "ADPF_SURFACEFLINGER",
-      "Paths": ["<AdpfConfig>:SURFACEFLINGER"],
+      "Paths": [
+        "<AdpfConfig>:SURFACEFLINGER"
+      ],
       "Values": [
         "ADPF_SF",
         "ADPF_DEFAULT"
@@ -292,38 +307,38 @@
     {
       "PowerHint": "INTERACTION",
       "Node": "CPULittleClusterMinFreq",
-      "Duration": 400,
-      "Value": "1300000"
+      "Duration": 800,
+      "Value": "1800000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBigClusterMinFreq",
-      "Duration": 400,
-      "Value": "1500000"
+      "Duration": 800,
+      "Value": "2200000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "MemFreq",
-      "Duration": 400,
-      "Value": "2054000000"
+      "Duration": 800,
+      "Value": "4212000000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "GpuBoostFloor",
-      "Duration": 400,
-      "Value": "set 11 -1 10"
+      "Duration": 800,
+      "Value": "set 11 -1 0"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "UclampFGMin",
-      "Duration": 400,
+      "Duration": 800,
       "Value": "40"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "UclampTAMin",
-      "Duration": 400,
-      "Value": "60"
+      "Duration": 800,
+      "Value": "80"
     },
     {
       "PowerHint": "FIXED_PERFORMANCE",
@@ -353,19 +368,19 @@
       "PowerHint": "LAUNCH",
       "Node": "CPUBigClusterMinFreq",
       "Duration": 1500,
-      "Value": "1800000"
+      "Value": "2500000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPULittleClusterMinFreq",
       "Duration": 1500,
-      "Value": "1800000"
+      "Value": "2000000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "GpuBoostFloor",
       "Duration": 1500,
-      "Value": "set 11 -1 10"
+      "Value": "set 11 -1 0"
     },
     {
       "PowerHint": "LAUNCH",
@@ -460,10 +475,10 @@
       "UclampMin_LoadReset": 280,
       "UclampMin_High": 512,
       "UclampMin_Low": 0,
-      "ReportingRateLimitNs": 83333330,
+      "ReportingRateLimitNs": 16666666,
       "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 10.0,
-      "GpuBoost": false
+      "GpuBoost": true
     },
     {
       "Name": "ADPF_SYSUI",
@@ -485,10 +500,10 @@
       "UclampMin_LoadReset": 350,
       "UclampMin_High": 640,
       "UclampMin_Low": 0,
-      "ReportingRateLimitNs": 83333330,
+      "ReportingRateLimitNs": 16666666,
       "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 10.0,
-      "GpuBoost": false
+      "GpuBoost": true
     },
     {
       "Name": "ADPF_SF",
@@ -510,10 +525,10 @@
       "UclampMin_LoadReset": 300,
       "UclampMin_High": 512,
       "UclampMin_Low": 160,
-      "ReportingRateLimitNs": 83333330,
+      "ReportingRateLimitNs": 16666666,
       "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 10.0,
-      "GpuBoost": false
+      "GpuBoost": true
     }
   ]
 }
