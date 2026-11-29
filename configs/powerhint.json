@@ -160,6 +160,17 @@
       "ResetOnInit": true
     },
     {
+      "Name": "GpuBoostFloor",
+      "Path": "/proc/gpufreqv2/limit_table",
+      "Values": [
+        "set 11 -1 -1",
+        "set 11 -1 10",
+        "set 11 -1 6"
+      ],
+      "DefaultIndex": 0,
+      "ResetOnInit": true
+    },
+    {
       "Name": "MemFreq",
       "Path": "/sys/devices/platform/soc/1c00f000.dvfsrc/mtk-dvfsrc-devfreq/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq",
       "Values": [
@@ -190,6 +201,7 @@
       "Values": [
         "0",
         "40",
+        "60",
         "100"
       ],
       "DefaultIndex": 0,
@@ -233,26 +245,32 @@
     {
       "PowerHint": "INTERACTION",
       "Node": "CPULittleClusterMinFreq",
-      "Duration": 58,
-      "Value": "1100000"
+      "Duration": 400,
+      "Value": "1300000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBigClusterMinFreq",
-      "Duration": 58,
-      "Value": "1100000"
+      "Duration": 400,
+      "Value": "1500000"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "MemFreq",
+      "Duration": 400,
+      "Value": "2054000000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "UclampFGMin",
-      "Duration": 58,
+      "Duration": 400,
       "Value": "10"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "UclampTAMin",
-      "Duration": 58,
-      "Value": "40"
+      "Duration": 400,
+      "Value": "60"
     },
     {
       "PowerHint": "FIXED_PERFORMANCE",
@@ -289,6 +307,12 @@
       "Node": "CPULittleClusterMinFreq",
       "Duration": 1500,
       "Value": "1800000"
+    },
+    {
+      "PowerHint": "LAUNCH",
+      "Node": "GpuBoostFloor",
+      "Duration": 1500,
+      "Value": "set 11 -1 10"
     },
     {
       "PowerHint": "LAUNCH",
@@ -357,9 +381,9 @@
     },
     {
       "PowerHint": "EXPENSIVE_RENDERING",
-      "Node": "GpuPwrLevel",
+      "Node": "GpuBoostFloor",
       "Duration": 0,
-      "Value": "6"
+      "Value": "set 11 -1 6"
     }
   ]
 }
