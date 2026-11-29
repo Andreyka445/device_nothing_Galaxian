@@ -221,6 +221,49 @@
         ""
       ],
       "Type": "Property"
+    },
+    {
+      "Name": "ADPF_OTHER",
+      "Paths": ["<AdpfConfig>:OTHER"],
+      "Values": [
+        "ADPF_DEFAULT"
+      ],
+      "Type": "Event"
+    },
+    {
+      "Name": "ADPF_HWUI",
+      "Paths": ["<AdpfConfig>:HWUI"],
+      "Values": [
+        "ADPF_DEFAULT"
+      ],
+      "Type": "Event"
+    },
+    {
+      "Name": "ADPF_SYSTEM_UI",
+      "Paths": ["<AdpfConfig>:SYSTEM_UI"],
+      "Values": [
+        "ADPF_SYSUI",
+        "ADPF_DEFAULT"
+      ],
+      "Type": "Event"
+    },
+    {
+      "Name": "ADPF_SYSUI",
+      "Paths": ["<AdpfConfig>:SYSUI"],
+      "Values": [
+        "ADPF_SYSUI",
+        "ADPF_DEFAULT"
+      ],
+      "Type": "Event"
+    },
+    {
+      "Name": "ADPF_SURFACEFLINGER",
+      "Paths": ["<AdpfConfig>:SURFACEFLINGER"],
+      "Values": [
+        "ADPF_SF",
+        "ADPF_DEFAULT"
+      ],
+      "Type": "Event"
     }
   ],
   "Actions": [
@@ -384,6 +427,83 @@
       "Node": "GpuBoostFloor",
       "Duration": 0,
       "Value": "set 11 -1 6"
+    }
+  ],
+  "AdpfConfig": [
+    {
+      "Name": "ADPF_DEFAULT",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 3.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 150,
+      "PID_I_High": 512,
+      "PID_I_Low": -120,
+      "PID_Do": 500.0,
+      "PID_Du": 0.0,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "UclampMin_On": true,
+      "UclampMin_Init": 100,
+      "UclampMin_LoadUp": 200,
+      "UclampMin_LoadReset": 280,
+      "UclampMin_High": 512,
+      "UclampMin_Low": 0,
+      "ReportingRateLimitNs": 166666660,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 10.0,
+      "GpuBoost": false
+    },
+    {
+      "Name": "ADPF_SYSUI",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 3.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 180,
+      "PID_I_High": 640,
+      "PID_I_Low": -120,
+      "PID_Do": 500.0,
+      "PID_Du": 0.0,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "UclampMin_On": true,
+      "UclampMin_Init": 180,
+      "UclampMin_LoadUp": 280,
+      "UclampMin_LoadReset": 350,
+      "UclampMin_High": 640,
+      "UclampMin_Low": 0,
+      "ReportingRateLimitNs": 83333330,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 10.0,
+      "GpuBoost": false
+    },
+    {
+      "Name": "ADPF_SF",
+      "PID_On": true,
+      "PID_Po": 5.0,
+      "PID_Pu": 3.0,
+      "PID_I": 0.001,
+      "PID_I_Init": 160,
+      "PID_I_High": 512,
+      "PID_I_Low": -120,
+      "PID_Do": 500.0,
+      "PID_Du": 0.0,
+      "SamplingWindow_P": 1,
+      "SamplingWindow_I": 0,
+      "SamplingWindow_D": 1,
+      "UclampMin_On": true,
+      "UclampMin_Init": 160,
+      "UclampMin_LoadUp": 240,
+      "UclampMin_LoadReset": 300,
+      "UclampMin_High": 512,
+      "UclampMin_Low": 160,
+      "ReportingRateLimitNs": 83333330,
+      "TargetTimeFactor": 1.0,
+      "StaleTimeFactor": 10.0,
+      "GpuBoost": false
     }
   ]
 }
