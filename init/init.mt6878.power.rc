@@ -4,8 +4,6 @@ on early-init
     write /sys/devices/system/cpu/cpufreq/policy4/scaling_min_freq 1500000
     write /sys/class/devfreq/mtk-dvfsrc-devfreq/userspace/set_freq 4212000000
 
-    write /proc/sys/kernel/sched_pelt_multiplier 1
-
 on init
     write /sys/block/sda/queue/scheduler mq-deadline
 
@@ -112,7 +110,7 @@ on property:sys.boot_completed=1
     write /dev/cpuctl/foreground/cpu.uclamp.min 0
     write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 0
     write /dev/cpuctl/top-app/cpu.uclamp.min 0
-    write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 0
+    write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
     write /dev/cpuctl/background/cpu.uclamp.min 0
     write /dev/cpuctl/background/cpu.uclamp.latency_sensitive 0
 
