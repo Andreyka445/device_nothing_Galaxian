@@ -460,7 +460,7 @@
       "UclampMin_LoadReset": 280,
       "UclampMin_High": 512,
       "UclampMin_Low": 0,
-      "ReportingRateLimitNs": 166666660,
+      "ReportingRateLimitNs": 83333330,
       "TargetTimeFactor": 1.0,
       "StaleTimeFactor": 10.0,
       "GpuBoost": false
