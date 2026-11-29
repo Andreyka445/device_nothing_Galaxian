@@ -293,7 +293,7 @@ ro.vendor.nothing.feature.diff.product.GalaxianTUR=0x20100000000000000000000000L
 ro.vendor.mtk_eccci_c2k=1
 
 # Surfaceflinger
-debug.sf.disable_backpressure=1
+debug.sf.disable_backpressure=0
 debug.sf.late.sf.duration=14600000
 debug.sf.late.app.duration=18000000
 debug.sf.early.sf.duration=14600000
@@ -336,7 +336,7 @@ ro.surface_flinger.set_idle_timer_ms=3000
 ro.surface_flinger.set_touch_timer_ms=1500
 ro.surface_flinger.supports_background_blur=0
 ro.surface_flinger.uclamp.min=160
-ro.surface_flinger.use_content_detection_for_refresh_rate=true
+ro.surface_flinger.use_content_detection_for_refresh_rate=false
 ro.surface_flinger.wcg_composition_dataspace=143261696
 
 # Thermal

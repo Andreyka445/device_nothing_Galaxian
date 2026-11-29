@@ -190,7 +190,8 @@
       "Values": [
         "0",
         "10",
-        "30"
+        "30",
+        "40"
       ],
       "DefaultIndex": 0,
       "ResetOnInit": true
@@ -305,9 +306,15 @@
     },
     {
       "PowerHint": "INTERACTION",
+      "Node": "GpuBoostFloor",
+      "Duration": 400,
+      "Value": "set 11 -1 10"
+    },
+    {
+      "PowerHint": "INTERACTION",
       "Node": "UclampFGMin",
       "Duration": 400,
-      "Value": "10"
+      "Value": "40"
     },
     {
       "PowerHint": "INTERACTION",
