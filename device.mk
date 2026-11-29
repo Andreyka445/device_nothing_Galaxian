@@ -286,7 +286,7 @@ PRODUCT_PACKAGES += \
     telephony-common-stub
 
 PRODUCT_BOOT_JARS += \
-    mediatek-common \
+    system_ext:mediatek-common \
     telephony-common-stub
 
 PRODUCT_PACKAGES += \
