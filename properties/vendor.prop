@@ -74,6 +74,7 @@ ro.vendor.mtk_log_hide_gps=0
 
 # Graphic
 debug.hwui.renderer=skiagl
+debug.hwui.use_hint_manager=true
 debug.mediatek.disp_decompress=1
 debug.renderengine.backend=skiaglthreaded
 ro.hardware.egl=mali
@@ -293,7 +294,8 @@ ro.vendor.nothing.feature.diff.product.GalaxianTUR=0x20100000000000000000000000L
 ro.vendor.mtk_eccci_c2k=1
 
 # Surfaceflinger
-debug.sf.disable_backpressure=0
+debug.sf.disable_backpressure=1
+debug.sf.enable_adpf_cpu_hint=true
 debug.sf.late.sf.duration=14600000
 debug.sf.late.app.duration=18000000
 debug.sf.early.sf.duration=14600000

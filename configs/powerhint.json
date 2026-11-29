@@ -246,6 +246,7 @@
         "ADPF_SYSUI",
         "ADPF_DEFAULT"
       ],
+      "DefaultIndex": 0,
       "Type": "Event"
     },
     {
@@ -255,6 +256,7 @@
         "ADPF_SYSUI",
         "ADPF_DEFAULT"
       ],
+      "DefaultIndex": 0,
       "Type": "Event"
     },
     {
@@ -264,6 +266,7 @@
         "ADPF_SF",
         "ADPF_DEFAULT"
       ],
+      "DefaultIndex": 0,
       "Type": "Event"
     }
   ],
