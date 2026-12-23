@@ -10,6 +10,8 @@ OUT_MODS_DIR="$6"
 
 export PATH="${HOME}/.cargo/bin:/usr/bin:/bin:${PATH:-}"
 JOBS="$(nproc --all)"
+export KBUILD_BUILD_USER="maintained-by"
+export KBUILD_BUILD_HOST="CRAZY-JOKER67"
 
 mkdir -p "$KERNEL_OUT" "$(dirname "$OUT_IMAGE")" "$(dirname "$OUT_DTB")" "$OUT_MODS_DIR"
 
