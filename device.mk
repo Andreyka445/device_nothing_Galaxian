@@ -63,11 +63,9 @@ $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_
 TARGET_ENABLE_BLUR := false
 
 #Dolby
-$(call inherit-product, hardware/dolby/dolby.mk)
+# [mainline-bringup] $(call inherit-product, hardware/dolby/dolby.mk)
 
-# LunarisDolby
-PRODUCT_PACKAGES += \
-    DolbyAtmos
+# LunarisDolby (disabled during mainline bringup)
 
 PRODUCT_PACKAGES += \
     android.hardware.audio.service \
@@ -297,8 +295,6 @@ PRODUCT_COPY_FILES += \
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-com.mediatek.ims.xml:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/permissions/privapp-permissions-com.mediatek.ims.xml \
-    frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \
-    frameworks/native/data/etc/android.hardware.telephony.ims.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.ims.xml \
     frameworks/native/data/etc/android.software.ipsec_tunnels.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.ipsec_tunnels.xml
 
 PRODUCT_COPY_FILES += \
@@ -361,27 +357,16 @@ PRODUCT_SOONG_NAMESPACES += \
 
 # Thermal
 PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.mediatek
+    com.android.hardware.thermal
 
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
-# NFC
-PRODUCT_PACKAGES += \
-    android.hardware.nfc-service-tms
-
-PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
-    frameworks/native/data/etc/android.hardware.nfc.hce.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hce.xml \
-    frameworks/native/data/etc/android.hardware.nfc.hcef.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hcef.xml \
-    frameworks/native/data/etc/android.hardware.nfc.ese.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.ese.xml
+# NFC (disabled during mainline bringup)
 
 # USB
-$(call soong_config_set_bool,android_hardware_mediatek_usb,audio_accessory_supported,true)
-
-PRODUCT_PACKAGES += \
-    android.hardware.usb-service.mediatek \
-    android.hardware.usb.gadget-service.mediatek
+$(call soong_config_set_bool,mediatek_gadget,use_custom_usb_gadget_rc,true)
+# Mainline USB uses configfs=1 (no /sys/class/typec/port0)
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
@@ -413,5 +398,44 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.passpoint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.passpoint.xml \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 
+# Software KeyMint & Gatekeeper for mainline (no Trustonic TEE driver)
+PRODUCT_PACKAGES += \
+    com.android.hardware.keymint.rust_nonsecure \
+    com.android.hardware.gatekeeper.nonsecure
+
+# Mainline kernel (7.4) is not in AOSP FCM
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
 # Inherit the proprietary files
 $(call inherit-product, vendor/nothing/Galaxian/Galaxian-vendor.mk)
+
+# Mainline graphics stack (drm_hwcomposer + minigbm-upstream + ANGLE/SwiftShader)
+PRODUCT_SOONG_NAMESPACES += device/mainline/common
+PRODUCT_PACKAGES += \
+    com.android.hardware.graphics.composer.drm_hwcomposer_upstream \
+    com.android.hardware.graphics.allocator.minigbm_upstream \
+    android.hardware.graphics.allocator-service.minigbm_upstream \
+    mapper.minigbm_upstream \
+    mesa3d \
+    dri_gbm \
+    libgbm_mesa
+
+$(call soong_config_set,minigbm_upstream,RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL,$(RELEASE_SM_OPEN_DECLARED_PASSTHROUGH_HAL))
+
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.hwc.drm.device=/dev/dri/card0
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/firmware/arm/mali/arch11.8/mali_csffw.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/arm/mali/arch11.8/mali_csffw.bin
+
+# Mainline 7.4 Wi-Fi kernel modules are built inline via bootimg.mk
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/prebuilt/firmware/WIFI_RAM_CODE_soc7_0_1_1:$(TARGET_COPY_OUT_VENDOR)/firmware/WIFI_RAM_CODE_soc7_0_1_1 \
+    $(LOCAL_PATH)/prebuilt/firmware/WIFI_RAM_CODE_soc7_0_1_1.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/WIFI_RAM_CODE_soc7_0_1_1.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/soc7_0_ram_wmmcu_1_1_hdr.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/soc7_0_ram_wmmcu_1_1_hdr.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/soc7_0_ram_mcu_1_1_hdr.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/soc7_0_ram_mcu_1_1_hdr.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/soc7_0_ram_bt_1_1_hdr.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/soc7_0_ram_bt_1_1_hdr.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/connsys_wifi_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_wifi_mt6878_mt6631.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/connsys_bt_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_bt_mt6878_mt6631.bin \
+    $(LOCAL_PATH)/prebuilt/firmware/connsys_gnss_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_gnss_mt6878_mt6631.bin

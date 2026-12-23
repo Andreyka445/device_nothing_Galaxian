@@ -5,12 +5,11 @@
 #
 
 DEVICE_PATH := device/nothing/Galaxian
-KERNEL_PATH := $(DEVICE_PATH)-kernel
+KERNEL_PATH := $(DEVICE_PATH)/prebuilt
 
 # A/B
 AB_OTA_PARTITIONS := \
     boot \
-    dtbo \
     init_boot \
     odm \
     odm_dlkm \
@@ -65,47 +64,40 @@ BOARD_MKBOOTIMG_INIT_ARGS += \
 BOARD_RAMDISK_USE_LZ4 := true
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
-BOARD_KERNEL_IMAGE_NAME := Image.lz4
-BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PATH)/dtbo.img
+# Seamless U-Boot (u-boot-vik v4) + GLXK mainline kernel + native DTB boot.img
+BOARD_CUSTOM_BOOTIMG_MK := $(DEVICE_PATH)/bootimg.mk
+TARGET_NO_KERNEL_OVERRIDE := true
+TARGET_KERNEL_MIXED_MODE := false
 
-# Kernel (cmdline)
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
-BOARD_KERNEL_CMDLINE += log_buf_len=1M
-BOARD_KERNEL_CMDLINE += sysctl.kernel.sched_pelt_multiplier=4
-BOARD_KERNEL_CMDLINE += androidboot.console=0
-BOARD_KERNEL_CMDLINE += kasan=off
-BOARD_KERNEL_CMDLINE += rcupdate.rcu_expedited=1 rcu_nocbs=all rcutree.enable_rcu_lazy
+# Kernel (cmdline - mainline linux-7.4)
+BOARD_KERNEL_CMDLINE := binder.impl=rust
+BOARD_KERNEL_CMDLINE += clk_ignore_unused
+BOARD_KERNEL_CMDLINE += quiet loglevel=0
+BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware/
+BOARD_KERNEL_CMDLINE += log_buf_len=4M
+BOARD_KERNEL_CMDLINE += loop.max_part=7
+BOARD_KERNEL_CMDLINE += printk.devkmsg=on
+BOARD_KERNEL_CMDLINE += rw
+BOARD_KERNEL_CMDLINE += vt.global_cursor_default=0
+BOARD_KERNEL_CMDLINE += audit=0
+BOARD_KERNEL_CMDLINE += panic=-1
+BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
+BOARD_KERNEL_CMDLINE += androidboot.hardware=mt6878
+BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE += lsm=selinux
+BOARD_KERNEL_CMDLINE += enforcing=0
+BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc@0/112b0000.ufshci
 
 # Kernel (prebuilt)
-TARGET_PREBUILT_KERNEL := $(KERNEL_PATH)/$(BOARD_KERNEL_IMAGE_NAME)
-TARGET_PREBUILT_KERNEL_HEADERS := $(KERNEL_PATH)/kernel-uapi-headers.tar.gz
+# TARGET_PREBUILT_KERNEL := $(KERNEL_PATH)/Image
+# TARGET_PREBUILT_KERNEL_HEADERS := $(KERNEL_PATH)/kernel-uapi-headers.tar.gz
 BOARD_PREBUILT_DTBIMAGE_DIR := $(KERNEL_PATH)/dtb
 
-# Kernel modules
-BOARD_SYSTEM_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules.load.system))
-BOARD_VENDOR_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules.load.vendor))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules.load.ramdisk))
-BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD := $(strip $(shell cat $(KERNEL_PATH)/modules.load.ramdisk_recovery))
-ALL_VENDOR_RAMDISK_MODULES := $(sort $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD) $(BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD))
-
-BOARD_SYSTEM_KERNEL_MODULE_DIR := $(KERNEL_PATH)/system
-BOARD_VENDOR_KERNEL_MODULE_DIR := $(KERNEL_PATH)/vendor
-
-BOARD_SYSTEM_KERNEL_MODULES := $(addprefix $(BOARD_SYSTEM_KERNEL_MODULE_DIR)/,$(BOARD_SYSTEM_KERNEL_MODULES_LOAD))
-BOARD_VENDOR_KERNEL_MODULES := $(addprefix $(BOARD_VENDOR_KERNEL_MODULE_DIR)/,$(BOARD_VENDOR_KERNEL_MODULES_LOAD))
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(BOARD_VENDOR_KERNEL_MODULE_DIR)/,$(ALL_VENDOR_RAMDISK_MODULES))
-
-BOARD_VENDOR_KERNEL_MODULES += \
-    $(KERNEL_PATH)/vendor/eph861.ko \
-    $(KERNEL_PATH)/vendor/ft3683g.ko \
-    $(KERNEL_PATH)/vendor/gps_pwr.ko \
-    $(KERNEL_PATH)/vendor/gps_scp.ko \
-    $(KERNEL_PATH)/vendor/tui-common.ko
+# Kernel modules (disabled for mainline linux-7.4 built-in kernel)
 
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 4096
 BOARD_BOOTIMAGE_PARTITION_SIZE := 67108864
-BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_INIT_BOOT_IMAGE_PARTITION_SIZE := 8388608
 
@@ -182,10 +174,8 @@ BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX := 0
 BOARD_AVB_VBMETA_SYSTEM_ROLLBACK_INDEX_LOCATION := 2
 
-BOARD_AVB_BOOT_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
-BOARD_AVB_BOOT_ALGORITHM := SHA256_RSA2048
-BOARD_AVB_BOOT_ROLLBACK_INDEX := 0
-BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
+# Use Algorithm: NONE hash footer for boot.img (required by stock MT6878 LK)
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
 
 BOARD_AVB_VBMETA_VENDOR := odm odm_dlkm vendor vendor_dlkm
 BOARD_AVB_VBMETA_VENDOR_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
@@ -231,3 +221,17 @@ WIFI_FEATURE_SUPPLICANT_11AX := true
 
 # Inherit the proprietary files
 include vendor/nothing/Galaxian/BoardConfigVendor.mk
+
+# Mainline graphics (Mesa panfrost/panvk + minigbm-upstream gbm_mesa)
+BOARD_MESA3D_USES_MESON_BUILD := true
+BOARD_MESA3D_BUILD_LIBGBM := true
+BOARD_MESA3D_GALLIUM_DRIVERS := panfrost
+BOARD_MESA3D_VULKAN_DRIVERS := panfrost
+BOARD_MESA3D_MESON_ARGS += \
+    -Dprecomp-compiler=system \
+    -Dmesa-clc=system \
+    -Dspirv-tools=disabled
+
+$(call soong_config_set,minigbm_upstream,platform,generic)
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    external/minigbm-upstream/cros_gralloc/sepolicy
