@@ -73,6 +73,27 @@ c_make "$CONN/wlan/core/gen4m" MODULE_NAME=wlan_drv_gen4m_6878 WLAN_CHIP_ID=6878
     CONFIG_MTK_CONNSYS_DEDICATED_LOG_PATH=y CONFIG_MTK_WIFI_POWER_THROTTLING=n \
     CONFIG_MODIFY_TX_POWER_BY_BAT_VOLT=n KBUILD_EXTRA_SYMBOLS="$SYM"
 
+
+echo "=== [Galaxian Inline] Building out-of-tree Modem modules (7/7) ==="
+make -j"$JOBS" -C "$KERNEL_OUT" M="$DEVMODS/drivers/misc/mediatek/ccci_util" \
+    LLVM=1 ARCH=arm64 DEVICE_MODULES_PATH="$DEVMODS" \
+    CONFIG_MTK_ECCCI_DRIVER=m CONFIG_MTK_ECCCI_UTIL=m \
+    KCFLAGS="-Wno-error -I$DEVMODS/drivers/misc/mediatek/include" modules
+
+make -j"$JOBS" -C "$KERNEL_OUT" M="$DEVMODS/drivers/misc/mediatek/ccmni" \
+    LLVM=1 ARCH=arm64 DEVICE_MODULES_PATH="$DEVMODS" \
+    CONFIG_MTK_NET_CCMNI=m \
+    KBUILD_EXTRA_SYMBOLS="$DEVMODS/drivers/misc/mediatek/ccci_util/Module.symvers" \
+    KCFLAGS="-Wno-error" modules
+
+make -j"$JOBS" -C "$KERNEL_OUT" M="$DEVMODS/drivers/misc/mediatek/eccci" \
+    LLVM=1 ARCH=arm64 DEVICE_MODULES_PATH="$DEVMODS" \
+    CONFIG_MTK_ECCCI_DRIVER=m CONFIG_MTK_ECCCI_CLDMA=m CONFIG_MTK_ECCCI_CCIF=m \
+    CONFIG_MTK_ECCCI_DPMAIF=m CONFIG_MTK_ECCCI_C2K=y CONFIG_MTK_ECCCI_C2K_USB=n \
+    CONFIG_DEVICE_MODULES_MEDIATEK_MT6577_AUXADC=m \
+    KBUILD_EXTRA_SYMBOLS="$DEVMODS/drivers/misc/mediatek/ccci_util/Module.symvers $DEVMODS/drivers/misc/mediatek/ccmni/Module.symvers" \
+    KCFLAGS="-Wno-error" modules
+
 for ko in \
     "$KERNEL_OUT/net/rfkill/rfkill.ko" \
     "$KERNEL_OUT/net/wireless/cfg80211.ko" \
@@ -80,7 +101,14 @@ for ko in \
     "$CONN/conninfra/conninfra.ko" \
     "$CONN/connfem/connfem.ko" \
     "$CONN/wlan/adaptor/wmtWifi.ko" \
-    "$CONN/wlan/core/gen4m/wlan_drv_gen4m_6878.ko"; do
+    "$CONN/wlan/core/gen4m/wlan_drv_gen4m_6878.ko" \
+    "$DEVMODS/drivers/misc/mediatek/ccci_util/ccci_util_lib.ko" \
+    "$DEVMODS/drivers/misc/mediatek/eccci/ccci_auxadc.ko" \
+    "$DEVMODS/drivers/misc/mediatek/ccmni/ccmni.ko" \
+    "$DEVMODS/drivers/misc/mediatek/eccci/ccci_md_all.ko" \
+    "$DEVMODS/drivers/misc/mediatek/eccci/hif/ccci_ccif.ko" \
+    "$DEVMODS/drivers/misc/mediatek/eccci/hif/ccci_cldma.ko" \
+    "$DEVMODS/drivers/misc/mediatek/eccci/hif/ccci_dpmaif.ko"; do
     base="$(basename "$ko")"
     cp -f "$ko" "$OUT_MODS_DIR/$base"
     llvm-strip --strip-debug "$OUT_MODS_DIR/$base"

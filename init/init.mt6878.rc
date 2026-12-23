@@ -107,6 +107,14 @@ on post-fs
     write /sys/bus/platform/drivers/panthor/bind 13000000.gpu
     write /sys/bus/platform/devices/13000000.gpu/power/control on
     write /sys/power/wake_lock galaxian_no_suspend
+    # Load mainline 7.4 Modem (CCCI/DPMAIF/CCMNI) modules before class core (ccci_mdinit/ccci_rpcd)
+    insmod /vendor/etc/modules/ccci_util_lib.ko
+    insmod /vendor/etc/modules/ccci_auxadc.ko
+    insmod /vendor/etc/modules/ccmni.ko
+    insmod /vendor/etc/modules/ccci_md_all.ko
+    insmod /vendor/etc/modules/ccci_ccif.ko
+    insmod /vendor/etc/modules/ccci_cldma.ko
+    insmod /vendor/etc/modules/ccci_dpmaif.ko
     write /proc/bootprof "INIT:post-fs"
 
     #change permissions for mediaserver
@@ -1075,3 +1083,10 @@ on property:ro.boot.slot_suffix=_b
 # reset mdmode when modem crash happens in ATM
 on property:vendor.mtk.md1.status=reset
     setprop persist.vendor.atm.mdmode normal
+
+# Ensure ccci_rpcd is running when modem starts (avoids early oneshot exit before deferred mddriver probe)
+on property:vendor.mtk.md1.status=init
+    start vendor.ccci_rpcd
+
+on property:vendor.mtk.md1.status=bootup
+    start vendor.ccci_rpcd

@@ -439,3 +439,7 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/prebuilt/firmware/connsys_wifi_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_wifi_mt6878_mt6631.bin \
     $(LOCAL_PATH)/prebuilt/firmware/connsys_bt_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_bt_mt6878_mt6631.bin \
     $(LOCAL_PATH)/prebuilt/firmware/connsys_gnss_mt6878_mt6631.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/connsys_gnss_mt6878_mt6631.bin
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \
+    frameworks/native/data/etc/android.hardware.telephony.ims.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.ims.xml

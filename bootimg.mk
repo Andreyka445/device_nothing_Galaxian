@@ -24,7 +24,14 @@ GALAXIAN_WIFI_MODULES := \
     conninfra.ko \
     connfem.ko \
     wmtWifi.ko \
-    wlan_drv_gen4m_6878.ko
+    wlan_drv_gen4m_6878.ko \
+    ccci_util_lib.ko \
+    ccci_auxadc.ko \
+    ccmni.ko \
+    ccci_md_all.ko \
+    ccci_ccif.ko \
+    ccci_cldma.ko \
+    ccci_dpmaif.ko
 
 $(GALAXIAN_UBOOT_LZ4): $(GALAXIAN_DEVICE_PATH)/tools/build_uboot_inline.sh
 	$(call pretty,"Inline U-Boot (u-boot-Galaxian): $@")
