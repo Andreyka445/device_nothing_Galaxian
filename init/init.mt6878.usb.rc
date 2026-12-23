@@ -1,0 +1,219 @@
+
+# Mainline USB ConfigFS configuration for Nothing Phone (3a) Lite (MT6878)
+
+
+
+on boot
+
+    mkdir /config/usb_gadget/g1 0770 shell shell
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+
+    write /config/usb_gadget/g1/bcdDevice 0x0223
+
+    write /config/usb_gadget/g1/bcdUSB 0x0200
+
+    write /config/usb_gadget/g1/os_desc/use 1
+
+    mkdir /config/usb_gadget/g1/strings/0x409 0770 shell shell
+
+    write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
+
+    write /config/usb_gadget/g1/strings/0x409/manufacturer ${ro.product.manufacturer}
+
+    write /config/usb_gadget/g1/strings/0x409/product ${ro.product.model}
+
+    mkdir /config/usb_gadget/g1/functions/ffs.adb
+
+    mkdir /config/usb_gadget/g1/functions/ffs.mtp
+
+    write /config/usb_gadget/g1/functions/ffs.mtp/os_desc/interface.MTP/compatible_id "MTP"
+
+    mkdir /config/usb_gadget/g1/functions/ffs.ptp
+
+    mkdir /config/usb_gadget/g1/configs/b.1 0770 shell shell
+
+    mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
+
+    write /config/usb_gadget/g1/os_desc/b_vendor_code 0x1
+
+    write /config/usb_gadget/g1/os_desc/qw_sign "MSFT100"
+
+    write /config/usb_gadget/g1/configs/b.1/MaxPower 500
+
+    symlink /config/usb_gadget/g1/configs/b.1 /config/usb_gadget/g1/os_desc/b.1
+
+
+
+    mkdir /dev/usb-ffs 0775 shell shell
+
+    mkdir /dev/usb-ffs/adb 0770 shell shell
+
+    mkdir /dev/usb-ffs/mtp 0770 mtp mtp
+
+    mkdir /dev/usb-ffs/ptp 0770 mtp mtp
+
+    mount functionfs adb /dev/usb-ffs/adb rmode=0770,fmode=0660,uid=2000,gid=2000
+
+    mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
+
+    mount functionfs ptp /dev/usb-ffs/ptp rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1
+
+
+
+    setprop sys.usb.mtp.device_type 3
+
+    setprop sys.usb.controller 11201000.usb0
+
+    setprop sys.usb.configfs 1
+
+    setprop sys.usb.config adb
+
+
+
+    exec_background - root root -- /system/bin/sh -c "sleep 15; getprop | grep -iE 'usb|serial|adb' > /data/local/tmp/usb_diag.txt; mount | grep -iE 'functionfs|configfs' >> /data/local/tmp/usb_diag.txt 2>&1; ls -la /dev/usb-ffs/adb /config/usb_gadget/g1/configs/b.1 >> /data/local/tmp/usb_diag.txt 2>&1; echo ===UDC=== >> /data/local/tmp/usb_diag.txt; cat /config/usb_gadget/g1/UDC >> /data/local/tmp/usb_diag.txt 2>&1; dmesg | grep -iE 'usb|mtu3|functionfs|ffs|gadget|adbd' | tail -n 80 >> /data/local/tmp/usb_diag.txt 2>&1"
+
+
+
+on property:sys.usb.configfs=1 && property:ro.serialno=""
+
+    write /config/usb_gadget/g1/strings/0x409/serialnumber "galaxian0001"
+
+
+
+on property:sys.usb.config=none && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    stop adbd
+
+    setprop sys.usb.ffs.ready 0
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    setprop sys.usb.state ${sys.usb.config}
+
+
+
+on property:sys.usb.config=adb && property:sys.usb.configfs=1
+
+    start adbd
+
+
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=adb && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE7
+
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "adb"
+
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+    setprop sys.usb.state ${sys.usb.config}
+
+
+
+on property:sys.usb.config=mtp && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE1
+
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp"
+
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+    setprop sys.usb.state ${sys.usb.config}
+
+
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE2
+
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
+
+    symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f1
+
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+    setprop sys.usb.state ${sys.usb.config}
+
+
+
+on property:sys.usb.config=ptp && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE5
+
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "ptp"
+
+    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
+
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+    setprop sys.usb.state ${sys.usb.config}
+
+
+
+on property:sys.usb.ffs.ready=1 && property:sys.usb.config=ptp,adb && property:sys.usb.configfs=1
+
+    write /config/usb_gadget/g1/UDC "none"
+
+    rm /config/usb_gadget/g1/configs/b.1/f1
+
+    rm /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/idVendor 0x18D1
+
+    write /config/usb_gadget/g1/idProduct 0x4EE6
+
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "ptp_adb"
+
+    symlink /config/usb_gadget/g1/functions/ffs.ptp /config/usb_gadget/g1/configs/b.1/f1
+
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
+
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+
+    setprop sys.usb.state ${sys.usb.config}
+

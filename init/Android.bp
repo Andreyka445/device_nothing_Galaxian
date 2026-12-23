@@ -57,3 +57,10 @@ prebuilt_etc {
     filename: "ueventd.rc",
     vendor: true,
 }
+
+prebuilt_etc {
+    name: "init.mt6878.usb.rc",
+    src: "init.mt6878.usb.rc",
+    relative_install_path: "init/hw",
+    vendor: true,
+}

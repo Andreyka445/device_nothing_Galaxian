@@ -3,3 +3,6 @@ on init
     setprop sys.usb.configfs 1
 
     setprop sys.usb.controller "11201000.usb0"
+
+on post-fs && property:sys.usb.configfs=1 && property:ro.serialno=""
+    write /config/usb_gadget/g1/strings/0x409/serialnumber galaxian0001

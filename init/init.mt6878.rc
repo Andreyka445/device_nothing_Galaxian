@@ -9,6 +9,7 @@ import /vendor/etc/init/hw/init.sensor_2_0.rc
 
 on early-init
     write /proc/bootprof "INIT:early-init"
+    setprop sys.use_memfd true
 
 on init
     write /proc/bootprof "INIT:init"
@@ -66,8 +67,8 @@ on charger
     # gauge symbolic
     symlink /sys/devices/platform/soc/11280000.i2c/i2c-5/5-0034/11280000.i2c:mt6375@34:mtk-gauge /dev/gauge
 
-    start fuelgauged
-    start fuelgauged_nvram
+    # [mainline-bringup] start fuelgauged
+    # [mainline-bringup] start fuelgauged_nvram
 
     chown system system /sys/class/leds/lcd-backlight/brightness
     chown system system /sys/class/leds/lcd-backlight1/brightness
@@ -75,7 +76,8 @@ on charger
     chown system system /sys/class/leds/green/brightness
 
     chown system system /dev/graphics/fb0
-    chown system system /dev/dri/card0
+    chown system graphics /dev/dri/card0
+    chmod 0666 /dev/dri/card0
 
     start vendor.light-default
     start vendor.health-default
@@ -102,6 +104,9 @@ on late-fs
     write /proc/bootprof "INIT:Mount_END --late"
 
 on post-fs
+    write /sys/bus/platform/drivers/panthor/bind 13000000.gpu
+    write /sys/bus/platform/devices/13000000.gpu/power/control on
+    write /sys/power/wake_lock galaxian_no_suspend
     write /proc/bootprof "INIT:post-fs"
 
     #change permissions for mediaserver
@@ -730,6 +735,14 @@ on early-boot
     chmod 0644 /sys/class/leds/lcd-backlight1/logic_max_brightness
     chown system system /sys/class/leds/lcd-backlight1/logic_max_brightness
 on boot
+    # Load mainline 7.4 Wi-Fi modules
+    insmod /vendor/etc/modules/rfkill.ko
+    insmod /vendor/etc/modules/cfg80211.ko
+    insmod /vendor/etc/modules/connadp.ko
+    insmod /vendor/etc/modules/conninfra.ko
+    insmod /vendor/etc/modules/connfem.ko
+    insmod /vendor/etc/modules/wmtWifi.ko
+    insmod /vendor/etc/modules/wlan_drv_gen4m_6878.ko
     write /proc/bootprof "INIT:boot"
 
     chmod 0660 /sys/power/autosleep

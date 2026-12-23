@@ -135,7 +135,8 @@
 /dev/mtk_aov     0660 camera system
 
 # DRM node
-/dev/dri/card0            0660   system     system
+/dev/dri/card*            0666   system     graphics
+/dev/dri/renderD*         0666   system     graphics
 
 # MDDP node
 /dev/mddp                 0640   system     system
