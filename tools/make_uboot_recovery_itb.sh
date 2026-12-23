@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOS_ROOT="${LOS_ROOT:-$HOME/los}"
+DEV="$LOS_ROOT/device/nothing/Galaxian"
+OUT="$LOS_ROOT/out/target/product/Galaxian"
+WORK="$OUT/uboot_recovery_work"
+OUT_ITB="$OUT/android-recovery.itb"
+
+KERNEL="$DEV/prebuilt/Image"
+DTB="$DEV/prebuilt/dtb/mt6878-nothing-galaxian-native.dtb"
+UNPACK="$LOS_ROOT/system/tools/mkbootimg/unpack_bootimg.py"
+
+for f in "$KERNEL" "$DTB" "$OUT/vendor_boot.img" "$UNPACK"; do
+    if [ ! -f "$f" ]; then
+        echo "Missing required file: $f" >&2
+        exit 1
+    fi
+done
+
+rm -rf "$WORK"
+mkdir -p "$WORK/vendor_boot"
+
+python3 "$UNPACK" --boot_img "$OUT/vendor_boot.img" --out "$WORK/vendor_boot" >/dev/null
+
+REC_RAMDISK="$WORK/vendor_boot/vendor-ramdisk-by-name/ramdisk_recovery"
+if [ ! -e "$REC_RAMDISK" ]; then
+    echo "Missing ramdisk_recovery in vendor_boot.img" >&2
+    exit 1
+fi
+cp -L "$REC_RAMDISK" "$WORK/recovery_ramdisk.lz4"
+
+cat > "$WORK/android-recovery.its" <<ITS
+/dts-v1/;
+
+/ {
+    description = "LineageOS 24.0 Recovery (mainline linux-7.4) for Nothing Phone 3a Lite";
+    #address-cells = <1>;
+
+    images {
+        kernel {
+            description = "Linux 7.4 ARM64 Image";
+            data = /incbin/("$KERNEL");
+            type = "kernel";
+            arch = "arm64";
+            os = "linux";
+            compression = "none";
+            load = <0x40080000>;
+            entry = <0x40080000>;
+        };
+        fdt {
+            description = "MT6878 Nothing Galaxian Native DTB";
+            data = /incbin/("$DTB");
+            type = "flat_dt";
+            arch = "arm64";
+            compression = "none";
+            load = <0x47c88000>;
+        };
+        ramdisk {
+            description = "Android Recovery Ramdisk (LZ4)";
+            data = /incbin/("$WORK/recovery_ramdisk.lz4");
+            type = "ramdisk";
+            arch = "arm64";
+            os = "linux";
+            compression = "none";
+            load = <0x58000000>;
+        };
+    };
+
+    configurations {
+        default = "conf";
+        conf {
+            description = "Galaxian Android Recovery";
+            kernel = "kernel";
+            fdt = "fdt";
+            ramdisk = "ramdisk";
+        };
+    };
+};
+ITS
+
+dtc -I dts -O dtb -o "$OUT_ITB" "$WORK/android-recovery.its"
+ls -lh "$OUT_ITB"
