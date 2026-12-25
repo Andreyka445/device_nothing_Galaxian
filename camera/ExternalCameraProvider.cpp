@@ -91,6 +91,10 @@ ndk::ScopedAStatus ExternalCameraProvider::setCallback(
 
     for (const auto& pair : mCameraStatusMap) {
         mCallback->cameraDeviceStatusChange(pair.first, pair.second);
+        if (pair.first.ends_with("/0")) {
+            mCallback->torchModeStatusChange(pair.first,
+                    ::aidl::android::hardware::camera::common::TorchModeStatus::AVAILABLE_OFF);
+        }
     }
     return fromStatus(Status::OK);
 }
@@ -141,7 +145,8 @@ ndk::ScopedAStatus ExternalCameraProvider::getCameraDeviceInterface(
 
     ALOGV("Constructing external camera device");
     std::shared_ptr<ExternalCameraDevice> deviceImpl =
-            ndk::SharedRefBase::make<ExternalCameraDevice>("/dev/video0", mCfg, cameraDevicePath);
+            ndk::SharedRefBase::make<ExternalCameraDevice>("/dev/video0", mCfg, cameraDevicePath,
+                                                           mCallback, in_cameraDeviceName);
     if (deviceImpl == nullptr || deviceImpl->isInitFailed()) {
         ALOGE("%s: camera device %s init failed!", __FUNCTION__, cameraDevicePath.c_str());
         *_aidl_return = nullptr;

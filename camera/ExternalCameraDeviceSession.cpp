@@ -2176,7 +2176,12 @@ ExternalCameraDeviceSession::OutputThread::OutputThread(
       mCameraCharacteristics(chars),
       mBufferRequestThread(bufReqThread) {}
 
-ExternalCameraDeviceSession::OutputThread::~OutputThread() {}
+ExternalCameraDeviceSession::OutputThread::~OutputThread() {
+    if (mSessionTorchOn) {
+        galaxian::setTorchBrightness(0);
+        mSessionTorchOn = false;
+    }
+}
 
 Status ExternalCameraDeviceSession::OutputThread::allocateIntermediateBuffers(
         const Size& v4lSize, const Size& thumbSize, const std::vector<Stream>& streams,
@@ -2881,6 +2886,19 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
                     mYu12Frame->mHeight, libyuv::kRotate0, libyuv::FOURCC_RAW);
         } else if (galaxian::isBayer8Fourcc(req->frameIn->mFourcc)) {
             const auto* sInfo = galaxian::findSensorById(parent->getCameraId());
+            auto evEntry = req->setting.find(ANDROID_CONTROL_AE_EXPOSURE_COMPENSATION);
+            if (evEntry.count == 1) {
+                mAeState.evComp = std::clamp(evEntry.data.i32[0], -6, 6);
+            }
+            if (sInfo && strcmp(sInfo->id, "0") == 0) {
+                auto flashEntry = req->setting.find(ANDROID_FLASH_MODE);
+                bool wantTorch = (flashEntry.count == 1 &&
+                                  flashEntry.data.u8[0] == ANDROID_FLASH_MODE_TORCH);
+                if (wantTorch != mSessionTorchOn) {
+                    galaxian::setTorchBrightness(wantTorch ? 64 : 0);
+                    mSessionTorchOn = wantTorch;
+                }
+            }
             const auto& dstLayout = useHalfFrame ? mYu12HalfFrameLayout : mYu12FrameLayout;
             res = galaxian::bayer8ToI420(
                     inData, inDataSize, sInfo ? sInfo->debayerFourcc : req->frameIn->mFourcc,

@@ -16,3 +16,6 @@ typeattribute mediaserver_tmpfs mlstrustedobject;
 typeattribute mediaextractor_tmpfs mlstrustedobject;
 allow hal_camera_default dri_device:chr_file { rw_file_perms ioctl map };
 allow hal_camera_default dmabuf_system_heap_device:chr_file r_file_perms;
+allow hal_camera_default sysfs_leds:dir r_dir_perms;
+allow hal_camera_default sysfs_leds:file rw_file_perms;
+allow hal_camera_default sysfs_leds:lnk_file r_file_perms;

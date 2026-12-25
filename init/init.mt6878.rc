@@ -786,6 +786,8 @@ on boot
     write /proc/bootprof "INIT:boot"
 
     chmod 0660 /sys/power/autosleep
+    chown cameraserver camera /sys/class/leds/white:flash/brightness
+    chmod 0664 /sys/class/leds/white:flash/brightness
 
     chown system system /sys/devices/system/cpu/cpufreq/hotplug/cpu_num_base
     chmod 0660 /sys/devices/system/cpu/cpufreq/hotplug/cpu_num_base

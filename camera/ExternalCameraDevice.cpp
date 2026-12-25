@@ -52,13 +52,17 @@ const std::regex kDevicePathRE("/dev/video([0-9]+)");
 
 std::string ExternalCameraDevice::kDeviceVersion = "1.1";
 
-ExternalCameraDevice::ExternalCameraDevice(const std::string& devicePath,
-                                           const ExternalCameraConfig& config,
-                                           const std::string& sensorId)
+ExternalCameraDevice::ExternalCameraDevice(
+        const std::string& devicePath, const ExternalCameraConfig& config,
+        const std::string& sensorId,
+        const std::shared_ptr<ICameraProviderCallback>& providerCallback,
+        const std::string& deviceName)
     : mCameraId(sensorId),
       mSensor(galaxian::findSensorById(sensorId)),
       mDevicePath(devicePath),
-      mCfg(config) {
+      mCfg(config),
+      mProviderCallback(providerCallback),
+      mDeviceName(deviceName) {
     if (mCameraId.empty()) {
         std::smatch sm;
         if (std::regex_match(mDevicePath, sm, kDevicePathRE)) {
@@ -181,8 +185,20 @@ ndk::ScopedAStatus ExternalCameraDevice::openInjectionSession(
     return fromStatus(Status::OPERATION_NOT_SUPPORTED);
 }
 
-ndk::ScopedAStatus ExternalCameraDevice::setTorchMode(bool) {
-    return fromStatus(Status::OPERATION_NOT_SUPPORTED);
+ndk::ScopedAStatus ExternalCameraDevice::setTorchMode(bool in_on) {
+    if (mCameraId != "0") {
+        return fromStatus(Status::OPERATION_NOT_SUPPORTED);
+    }
+    Mutex::Autolock _l(mLock);
+    if (!galaxian::setTorchBrightness(in_on ? 64 : 0)) {
+        return fromStatus(Status::INTERNAL_ERROR);
+    }
+    if (mProviderCallback != nullptr && !mDeviceName.empty()) {
+        mProviderCallback->torchModeStatusChange(
+                mDeviceName,
+                in_on ? TorchModeStatus::AVAILABLE_ON : TorchModeStatus::AVAILABLE_OFF);
+    }
+    return fromStatus(Status::OK);
 }
 
 ndk::ScopedAStatus ExternalCameraDevice::turnOnTorchWithStrengthLevel(int32_t) {
@@ -436,7 +452,8 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
     UPDATE(ANDROID_EDGE_AVAILABLE_EDGE_MODES, &edgeMode, 1);
 
     // android.flash
-    const uint8_t flashInfo = ANDROID_FLASH_INFO_AVAILABLE_FALSE;
+    const uint8_t flashInfo = (mCameraId == "0") ? ANDROID_FLASH_INFO_AVAILABLE_TRUE
+                                                 : ANDROID_FLASH_INFO_AVAILABLE_FALSE;
     UPDATE(ANDROID_FLASH_INFO_AVAILABLE, &flashInfo, 1);
 
     // android.hotPixel
@@ -643,10 +660,10 @@ status_t ExternalCameraDevice::initCameraControlsCharsKeys(
     // android.control
     // No AE compensation support for now.
     // TODO: V4L2_CID_EXPOSURE_BIAS
-    const int32_t controlAeCompensationRange[] = {0, 0};
+    const int32_t controlAeCompensationRange[] = {-6, 6};
     UPDATE(ANDROID_CONTROL_AE_COMPENSATION_RANGE, controlAeCompensationRange,
            ARRAY_SIZE(controlAeCompensationRange));
-    const camera_metadata_rational_t controlAeCompensationStep[] = {{0, 1}};
+    const camera_metadata_rational_t controlAeCompensationStep[] = {{1, 3}};
     UPDATE(ANDROID_CONTROL_AE_COMPENSATION_STEP, controlAeCompensationStep,
            ARRAY_SIZE(controlAeCompensationStep));
 

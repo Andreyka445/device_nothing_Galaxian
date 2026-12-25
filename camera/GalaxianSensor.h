@@ -41,8 +41,8 @@ struct SensorInfo {
 };
 
 static constexpr SensorInfo kSensors[] = {
-    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30, 5.43f, 8.16f, 6.14f, V4L2_PIX_FMT_SRGGB8, 0},
-    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30, 3.50f, 4.64f, 3.49f, V4L2_PIX_FMT_SBGGR8, 1},
+    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30, 5.43f, 8.16f, 6.14f, V4L2_PIX_FMT_SGBRG8, 0},
+    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30, 3.50f, 4.64f, 3.49f, V4L2_PIX_FMT_SRGGB8, 1},
     {"2", "gc08a3", 3264, 2448, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.66f, 3.66f, 2.74f, V4L2_PIX_FMT_SRGGB8, 0},
     {"3", "gc02m1", 1600, 1200, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.77f, 2.80f, 2.10f, V4L2_PIX_FMT_SRGGB8, 0},
 };
@@ -188,10 +188,30 @@ inline android::base::unique_fd activateSensor(const SensorInfo& sensor) {
     return sfd;
 }
 
+inline bool setTorchBrightness(int level) {
+    static const char* kPaths[] = {
+        "/sys/class/leds/white:flash/brightness",
+        "/sys/class/leds/flash/brightness",
+    };
+    char buf[16];
+    int len = snprintf(buf, sizeof(buf), "%d\n", std::clamp(level, 0, 127));
+    for (const char* path : kPaths) {
+        int fd = open(path, O_WRONLY);
+        if (fd >= 0) {
+            ssize_t n = write(fd, buf, len);
+            close(fd);
+            if (n > 0) return true;
+        }
+    }
+    ALOGW("GalaxianCamera: setTorchBrightness(%d) failed: %s", level, strerror(errno));
+    return false;
+}
+
 struct AutoExposureState {
     int frameCount = 0;
     int32_t expMin = 4, expMax = 2000, expCur = 500;
     int32_t gainMin = 64, gainMax = 1024, gainCur = 128;
+    int32_t evComp = 0;
     bool initialized = false;
     float gainR = 1.0f, gainG = 1.0f, gainB = 1.0f;
     uint32_t cachedFourcc = 0;
@@ -204,14 +224,14 @@ struct AutoExposureState {
         if (ioctl(sfd, VIDIOC_QUERYCTRL, &qc) == 0) {
             expMin = qc.minimum;
             expMax = qc.maximum;
-            expCur = std::clamp((expMin + expMax) / 4, expMin, expMax);
+            expCur = expMax;
         }
         memset(&qc, 0, sizeof(qc));
         qc.id = V4L2_CID_ANALOGUE_GAIN;
         if (ioctl(sfd, VIDIOC_QUERYCTRL, &qc) == 0) {
             gainMin = qc.minimum;
             gainMax = qc.maximum;
-            gainCur = std::clamp(gainMin * 2, gainMin, gainMax);
+            gainCur = std::clamp(gainMin * 4, gainMin, gainMax);
         }
         apply(sfd);
         initialized = true;
@@ -233,26 +253,38 @@ struct AutoExposureState {
         if (avgR > 4.0f && avgG > 4.0f && avgB > 4.0f) {
             float targetR = std::clamp(avgG / avgR, 0.7f, 2.2f);
             float targetB = std::clamp(avgG / avgB, 0.7f, 2.2f);
-            gainR = gainR * 0.85f + targetR * 0.15f;
-            gainB = gainB * 0.85f + targetB * 0.15f;
+            float alpha = (frameCount <= 10) ? 0.45f : 0.15f;
+            gainR = gainR * (1.0f - alpha) + targetR * alpha;
+            gainB = gainB * (1.0f - alpha) + targetB * alpha;
         }
-        if (sfd < 0 || (frameCount % 4) != 0) return;
-        initFromSubdev(sfd);
-        // Target luma ~115 (in linear 8-bit pre-gamma ~55)
-        if (avgY < 40.0f) {
-            if (expCur < expMax) {
-                expCur = std::min(expMax, expCur + std::max(10, expCur / 5));
-            } else if (gainCur < gainMax) {
-                gainCur = std::min(gainMax, gainCur + std::max(8, gainCur / 5));
+        if (sfd < 0) return;
+        if (!initialized) {
+            initFromSubdev(sfd);
+            return;
+        }
+        if ((frameCount % 2) != 0) return;
+        // Base target linear pre-gamma luma ~58, scaled by EV compensation (1/3 EV per step)
+        float targetY = std::clamp(58.0f * std::pow(2.0f, evComp / 3.0f), 10.0f, 180.0f);
+        if (avgY < targetY * 0.85f || avgY > targetY * 1.15f) {
+            float ratio = targetY / std::max(avgY, 2.0f);
+            float factor = std::clamp(std::pow(ratio, 0.7f), 0.35f, 3.0f);
+            double total = static_cast<double>(expCur) * static_cast<double>(gainCur);
+            double newTotal = total * static_cast<double>(factor);
+            int32_t newExp = expCur;
+            int32_t newGain = gainCur;
+            double maxExpAtMinGain = static_cast<double>(expMax) * static_cast<double>(gainMin);
+            if (newTotal <= maxExpAtMinGain) {
+                newGain = gainMin;
+                newExp = std::clamp(static_cast<int32_t>(newTotal / gainMin + 0.5), expMin, expMax);
+            } else {
+                newExp = expMax;
+                newGain = std::clamp(static_cast<int32_t>(newTotal / expMax + 0.5), gainMin, gainMax);
             }
-            apply(sfd);
-        } else if (avgY > 85.0f) {
-            if (gainCur > gainMin) {
-                gainCur = std::max(gainMin, gainCur - std::max(8, gainCur / 5));
-            } else if (expCur > expMin) {
-                expCur = std::max(expMin, expCur - std::max(10, expCur / 5));
+            if (newExp != expCur || newGain != gainCur) {
+                expCur = newExp;
+                gainCur = newGain;
+                apply(sfd);
             }
-            apply(sfd);
         }
     }
 };
@@ -382,8 +414,9 @@ inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
                 int bG = lutB[rawB];
 
                 int Y = ((66 * rG + 129 * gG + 25 * bG + 128) >> 8) + 16;
-                int U = ((-38 * rG - 74 * gG + 112 * bG + 128) >> 8) + 128;
-                int V = ((112 * rG - 94 * gG - 18 * bG + 128) >> 8) + 128;
+                // 1.35x chroma boost (zero-sum neutral gray preserving)
+                int U = ((-51 * rG - 100 * gG + 151 * bG + 128) >> 8) + 128;
+                int V = ((151 * rG - 127 * gG - 24 * bG + 128) >> 8) + 128;
 
                 uint8_t yv = static_cast<uint8_t>(Y < 16 ? 16 : (Y > 235 ? 235 : Y));
                 uint16_t yy = static_cast<uint16_t>(yv) | (static_cast<uint16_t>(yv) << 8);

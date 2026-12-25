@@ -238,6 +238,7 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
         uint32_t mTestPatternData[4] = {0, 0, 0, 0};
         bool mCameraMuted = false;
         galaxian::AutoExposureState mAeState;
+        bool mSessionTorchOn = false;
         uint32_t mBlobBufferSize = 0;  // 0 -> HAL derive buffer size, else: use given size
 
         std::string mExifMake;

@@ -19,7 +19,9 @@
 
 #include <ExternalCameraDeviceSession.h>
 #include <ExternalCameraUtils.h>
+#include <aidl/android/hardware/camera/common/TorchModeStatus.h>
 #include <aidl/android/hardware/camera/device/BnCameraDevice.h>
+#include <aidl/android/hardware/camera/provider/ICameraProviderCallback.h>
 
 namespace android {
 namespace hardware {
@@ -28,6 +30,8 @@ namespace device {
 namespace implementation {
 
 using ::aidl::android::hardware::camera::common::CameraResourceCost;
+using ::aidl::android::hardware::camera::common::TorchModeStatus;
+using ::aidl::android::hardware::camera::provider::ICameraProviderCallback;
 using ::aidl::android::hardware::camera::device::BnCameraDevice;
 using ::aidl::android::hardware::camera::device::CameraMetadata;
 using ::aidl::android::hardware::camera::device::ICameraDeviceCallback;
@@ -43,8 +47,11 @@ class ExternalCameraDevice : public BnCameraDevice {
     // be multiple CameraDevice trying to access the same physical camera.  Also, provider will have
     // to keep track of all CameraDevice objects in order to notify CameraDevice when the underlying
     // camera is detached.
-    ExternalCameraDevice(const std::string& devicePath, const ExternalCameraConfig& config,
-                         const std::string& sensorId = "0");
+    ExternalCameraDevice(
+            const std::string& devicePath, const ExternalCameraConfig& config,
+            const std::string& sensorId = "0",
+            const std::shared_ptr<ICameraProviderCallback>& providerCallback = nullptr,
+            const std::string& deviceName = "");
     ~ExternalCameraDevice() override;
 
     ndk::ScopedAStatus getCameraCharacteristics(CameraMetadata* _aidl_return) override;
@@ -131,6 +138,8 @@ class ExternalCameraDevice : public BnCameraDevice {
     const galaxian::SensorInfo* mSensor = &galaxian::kSensors[0];
     std::string mDevicePath;
     const ExternalCameraConfig& mCfg;
+    std::shared_ptr<ICameraProviderCallback> mProviderCallback;
+    std::string mDeviceName;
     std::vector<SupportedV4L2Format> mSupportedFormats;
     CroppingType mCroppingType;
 

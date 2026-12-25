@@ -113,3 +113,4 @@ genfscon sysfs /devices/platform/soc@0/11201000.usb0/udc                        
 genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/typec      u:object_r:sysfs_usb_nonplat:s0
 genfscon sysfs /devices/platform/soc@0/11201000.usb0/11200000.xhci0/wakeup                          u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/11c20000.i2c/i2c-0/0-0028/wakeup                               u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11e01000.i2c/i2c-6/6-0063/leds u:object_r:sysfs_leds:s0
