@@ -79,13 +79,11 @@ BOARD_KERNEL_CMDLINE += loop.max_part=7
 BOARD_KERNEL_CMDLINE += printk.devkmsg=on
 BOARD_KERNEL_CMDLINE += rw
 BOARD_KERNEL_CMDLINE += vt.global_cursor_default=0
-BOARD_KERNEL_CMDLINE += audit=0
+BOARD_KERNEL_CMDLINE += audit=1
 BOARD_KERNEL_CMDLINE += panic=-1
 BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
 BOARD_KERNEL_CMDLINE += androidboot.hardware=mt6878
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_CMDLINE += lsm=selinux
-BOARD_KERNEL_CMDLINE += enforcing=0
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc@0/112b0000.ufshci
 
 # Kernel (prebuilt)

@@ -9,7 +9,6 @@ import /vendor/etc/init/hw/init.sensor_2_0.rc
 
 on early-init
     write /proc/bootprof "INIT:early-init"
-    setprop sys.use_memfd true
 
 on init
     write /proc/bootprof "INIT:init"
@@ -71,6 +70,14 @@ on charger
     # [mainline-bringup] start fuelgauged_nvram
 
     chown system system /sys/class/leds/lcd-backlight/brightness
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/brightness
+    chown system system /sys/class/backlight/1401a000.dsi.0/brightness
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/bl_power
+    chown system system /sys/class/backlight/1401a000.dsi.0/bl_power
+    chown system system /sys/class/backlight/1401a000.dsi.0/brightness
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/brightness
+    chown system system /sys/class/backlight/1401a000.dsi.0/bl_power
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/bl_power
     chown system system /sys/class/leds/lcd-backlight1/brightness
     chown system system /sys/class/leds/red/brightness
     chown system system /sys/class/leds/green/brightness
@@ -106,7 +113,9 @@ on late-fs
 on post-fs
     write /sys/bus/platform/drivers/panthor/bind 13000000.gpu
     write /sys/bus/platform/devices/13000000.gpu/power/control on
-    write /sys/power/wake_lock galaxian_no_suspend
+    chmod 0666 /dev/dma_heap/system
+    symlink /dev/dma_heap/system /dev/dma_heap/mtk_mm
+    symlink /dev/dma_heap/system /dev/dma_heap/mtk_mm-uncached
     # Load mainline 7.4 Modem (CCCI/DPMAIF/CCMNI) modules before class core (ccci_mdinit/ccci_rpcd)
     insmod /vendor/etc/modules/ccci_util_lib.ko
     insmod /vendor/etc/modules/ccci_auxadc.ko
@@ -115,6 +124,22 @@ on post-fs
     insmod /vendor/etc/modules/ccci_ccif.ko
     insmod /vendor/etc/modules/ccci_cldma.ko
     insmod /vendor/etc/modules/ccci_dpmaif.ko
+    # Load mainline 7.4 Audio (MT6878 AFE + MT6369 + MT6685 + TFA9873) modules before class hal
+    insmod /vendor/etc/modules/snd-timer.ko
+    insmod /vendor/etc/modules/snd-pcm.ko
+    insmod /vendor/etc/modules/snd-soc-core.ko
+    insmod /vendor/etc/modules/mtk-spmi-pmic-adc.ko
+    insmod /vendor/etc/modules/nvmem-mt635x-efuse.ko
+    insmod /vendor/etc/modules/mt6685-core.ko
+    insmod /vendor/etc/modules/mt6685-audclk.ko
+    insmod /vendor/etc/modules/mtk-afe-external.ko
+    insmod /vendor/etc/modules/mtk-sp-spk-amp.ko
+    insmod /vendor/etc/modules/snd-soc-mtk-common.ko
+    insmod /vendor/etc/modules/snd-soc-tfa9873.ko
+    insmod /vendor/etc/modules/snd-soc-mt6369.ko
+    insmod /vendor/etc/modules/tms-nfc.ko
+    setprop persist.vendor.nfc_cfg.mode_name THN31FGB1A
+    enable nfc_hal_service.tms.aidl
     write /proc/bootprof "INIT:post-fs"
 
     #change permissions for mediaserver
@@ -145,6 +170,7 @@ on post-fs
     chmod 0770 /mnt/vendor/protect_s
 
 on post-fs-data
+    mkdir /data/vendor/nfc 0770 nfc nfc
     write /proc/bootprof "INIT:post-fs-data"
     wait_for_prop vendor.all.modules.ready 1
     write /proc/bootprof "modprobe: Load_Module_DONE"
@@ -731,6 +757,10 @@ on early-boot
 
     chmod 0664 /sys/class/leds/lcd-backlight/brightness
     chown system system /sys/class/leds/lcd-backlight/brightness
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/brightness
+    chown system system /sys/class/backlight/1401a000.dsi.0/brightness
+    chmod 0664 /sys/class/backlight/1401a000.dsi.0/bl_power
+    chown system system /sys/class/backlight/1401a000.dsi.0/bl_power
     chmod 0644 /sys/class/leds/lcd-backlight/led_type
     chown system system /sys/class/leds/lcd-backlight/led_type
     chmod 0644 /sys/class/leds/lcd-backlight/logic_max_brightness
@@ -751,6 +781,8 @@ on boot
     insmod /vendor/etc/modules/connfem.ko
     insmod /vendor/etc/modules/wmtWifi.ko
     insmod /vendor/etc/modules/wlan_drv_gen4m_6878.ko
+    insmod /vendor/etc/modules/bluetooth.ko
+    insmod /vendor/etc/modules/bt_drv_6878.ko
     write /proc/bootprof "INIT:boot"
 
     chmod 0660 /sys/power/autosleep
@@ -1066,6 +1098,19 @@ on property:sys.ship_mode2.enable=1
 on property:sys.boot_completed=1
     # stop bootprof
     write /proc/bootprof 0
+    # Mainline 7.4 Camera V4L2 stack (SENINF + CAMSV + 4 sensors)
+    insmod /vendor/etc/modules/v4l2-cci.ko
+    insmod /vendor/etc/modules/videobuf2-common.ko
+    insmod /vendor/etc/modules/videobuf2-memops.ko
+    insmod /vendor/etc/modules/videobuf2-dma-contig.ko
+    insmod /vendor/etc/modules/videobuf2-v4l2.ko
+    insmod /vendor/etc/modules/mtk-seninf.ko
+    insmod /vendor/etc/modules/mt6878-camsv.ko
+    insmod /vendor/etc/modules/s5kgn9.ko
+    insmod /vendor/etc/modules/gc16b3.ko
+    insmod /vendor/etc/modules/gc08a3.ko
+    insmod /vendor/etc/modules/gc02m1.ko
+    restart vendor.camera-provider-galaxian
 
 #
 #  External Modme control related services
@@ -1090,3 +1135,23 @@ on property:vendor.mtk.md1.status=init
 
 on property:vendor.mtk.md1.status=bootup
     start vendor.ccci_rpcd
+
+# Load MT6878 AFE/machine audio modules after modem is ready to avoid spm/ccci probe race
+on property:vendor.mtk.md1.status=ready
+    insmod /vendor/etc/modules/snd-soc-mt6878-afe.ko
+    insmod /vendor/etc/modules/mt6878-mt6369.ko
+    restart vendor.audio-hal
+    restart audioserver
+
+# Mainline stability: disable broken vendor services (missing VINTF/eSE/V4L2 vdec)
+service vender.mediatek.hardware.pq_aidl-default /vendor/bin/hw/vendor.mediatek.hardware.pq_aidl-service
+    override
+    disabled
+
+service mtk_secure_element_hal_service /vendor/bin/hw/android.hardware.secure_element@1.2-service-mediatek
+    override
+    disabled
+
+service android-hardware-media-c2-hal-1-2 /vendor/bin/hw/android.hardware.media.c2@1.2-mediatek-64b
+    override
+    disabled

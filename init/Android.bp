@@ -8,6 +8,7 @@ prebuilt_etc {
     src: "fstab.mt6878",
     vendor: true,
     vendor_ramdisk_available: true,
+    recovery_available: true,
 }
 
 prebuilt_etc {

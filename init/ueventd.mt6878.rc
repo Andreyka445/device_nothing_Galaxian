@@ -249,3 +249,5 @@
 
 #IStability AIDL partition
 /dev/block/platform/soc/112b0000.ufshci/by-name/binfo   0660    system     system
+
+/dev/usip 0666 audio audio

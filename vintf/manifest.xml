@@ -133,4 +133,12 @@
         <name>vendor.mediatek.hardware.nvram</name>
         <fqname>INvram/default</fqname>
     </hal>
+    <hal format="aidl">
+        <name>android.hardware.nfc</name>
+        <fqname>INfc/default</fqname>
+    </hal>
+    <hal format="aidl">
+        <name>vendor.tms.tmsnfc_aidl</name>
+        <fqname>ITmsNfc/default</fqname>
+    </hal>
 </manifest>

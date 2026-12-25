@@ -25,13 +25,41 @@ GALAXIAN_WIFI_MODULES := \
     connfem.ko \
     wmtWifi.ko \
     wlan_drv_gen4m_6878.ko \
+    bluetooth.ko \
+    bt_drv_6878.ko \
     ccci_util_lib.ko \
     ccci_auxadc.ko \
     ccmni.ko \
     ccci_md_all.ko \
     ccci_ccif.ko \
     ccci_cldma.ko \
-    ccci_dpmaif.ko
+    ccci_dpmaif.ko \
+    snd-timer.ko \
+    snd-pcm.ko \
+    snd-soc-core.ko \
+    mtk-spmi-pmic-adc.ko \
+    nvmem-mt635x-efuse.ko \
+    mt6685-core.ko \
+    mt6685-audclk.ko \
+    mtk-afe-external.ko \
+    mtk-sp-spk-amp.ko \
+    tms-nfc.ko \
+    snd-soc-mtk-common.ko \
+    snd-soc-tfa9873.ko \
+    snd-soc-mt6369.ko \
+    snd-soc-mt6878-afe.ko \
+    mt6878-mt6369.ko \
+    v4l2-cci.ko \
+    videobuf2-common.ko \
+    videobuf2-memops.ko \
+    videobuf2-dma-contig.ko \
+    videobuf2-v4l2.ko \
+    mtk-seninf.ko \
+    mt6878-camsv.ko \
+    s5kgn9.ko \
+    gc16b3.ko \
+    gc08a3.ko \
+    gc02m1.ko
 
 $(GALAXIAN_UBOOT_LZ4): $(GALAXIAN_DEVICE_PATH)/tools/build_uboot_inline.sh
 	$(call pretty,"Inline U-Boot (u-boot-Galaxian): $@")

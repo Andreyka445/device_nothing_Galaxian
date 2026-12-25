@@ -78,7 +78,7 @@ debug.hwui.use_hint_manager=true
 debug.mediatek.disp_decompress=1
 debug.renderengine.backend=skiaglthreaded
 ro.hardware.egl=mesa
-ro.hardware.vulkan=panfrost
+# ro.hardware.vulkan=panfrost (panvk does not support Mali-G615 arch 11)
 ro.opengles.version=196609
 ro.vendor.arm.gralloc.afrc_chroma_usage_flags=0x100000000000000,0x80000000000000,0x180000000000000
 ro.vendor.arm.gralloc.afrc_chroma_usage_mask=0x180000000000000
@@ -120,7 +120,7 @@ persist.log.tag.C2PSPerfCtrl=S
 # Media
 debug.stagefright.c2inputsurface=-1
 media.c2.dmabuf.padding=3072
-media.stagefright.thumbnail.prefer_hw_codecs=true
+media.stagefright.thumbnail.prefer_hw_codecs=false
 ro.vendor.mtk.c2.vdec.fmt.support.level=2
 ro.vendor.mtk.c2.vdec.vpp.turnkey.memc=1
 ro.vendor.mtk_sec_video_path_support=1
@@ -276,6 +276,7 @@ ro.vendor.mtk_thermal_2_0=1
 
 # USB
 vendor.usb.controller=11201000.usb0
+vendor.usb.rndis.config=rndis.gs4
 
 # WiFi
 ro.vendor.wifi.sap.concurrent.iface=ap1
