@@ -8,3 +8,4 @@ allow hal_camera_default tmpfs:file { read write getattr map };
 
 # Allow AIDL graphics allocator and mapper client access
 hal_client_domain(hal_camera_default, hal_graphics_allocator)
+allow cameraserver tmpfs:file { read write getattr map };
