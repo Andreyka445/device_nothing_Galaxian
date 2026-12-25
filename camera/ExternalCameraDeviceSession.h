@@ -76,7 +76,8 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
     bool isInitFailed();
     bool isClosed();
     void setSubdevFd(unique_fd fd) { mSubdevFd = std::move(fd); }
-    int getSubdevFd() const { return mSubdevFd.get(); }
+    int getSubdevFd() const override { return mSubdevFd.get(); }
+    std::string getCameraId() const override { return mCameraId; }
 
     ScopedAStatus close() override;
 

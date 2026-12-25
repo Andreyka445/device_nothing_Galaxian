@@ -465,6 +465,11 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
     const uint8_t facing = mSensor->facing;
     UPDATE(ANDROID_LENS_FACING, &facing, 1);
 
+    const float focalLength = mSensor->focalLength;
+    UPDATE(ANDROID_LENS_INFO_AVAILABLE_FOCAL_LENGTHS, &focalLength, 1);
+    const float physicalSize[2] = {mSensor->physW, mSensor->physH};
+    UPDATE(ANDROID_SENSOR_INFO_PHYSICAL_SIZE, physicalSize, 2);
+
     // android.noiseReduction
     const uint8_t noiseReductionMode = ANDROID_NOISE_REDUCTION_MODE_OFF;
     UPDATE(ANDROID_NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES, &noiseReductionMode, 1);

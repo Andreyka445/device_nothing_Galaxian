@@ -2847,13 +2847,14 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
                     mYu12Frame->mWidth, mYu12Frame->mHeight, mYu12Frame->mWidth,
                     mYu12Frame->mHeight, libyuv::kRotate0, libyuv::FOURCC_RAW);
         } else if (galaxian::isBayer8Fourcc(req->frameIn->mFourcc)) {
+            const auto* sInfo = galaxian::findSensorById(parent->getCameraId());
             res = galaxian::bayer8ToI420(
-                    inData, inDataSize, req->frameIn->mFourcc,
+                    inData, inDataSize, sInfo ? sInfo->debayerFourcc : req->frameIn->mFourcc,
                     mYu12Frame->mWidth, mYu12Frame->mHeight,
                     static_cast<uint8_t*>(mYu12FrameLayout.y), mYu12FrameLayout.yStride,
                     static_cast<uint8_t*>(mYu12FrameLayout.cb), mYu12FrameLayout.cStride,
                     static_cast<uint8_t*>(mYu12FrameLayout.cr), mYu12FrameLayout.cStride,
-                    parent->getSubdevFd(), mAeState);
+                    parent->getSubdevFd(), mAeState, sInfo ? sInfo->vflip : false);
         } else {
             res = libyuv::MJPGToI420(
                     inData, inDataSize, static_cast<uint8_t*>(mYu12FrameLayout.y),

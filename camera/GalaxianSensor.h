@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace galaxian {
@@ -31,13 +32,18 @@ struct SensorInfo {
     uint8_t facing;            // ANDROID_LENS_FACING_BACK / FRONT
     int32_t orientation;       // 90 / 270
     uint32_t fps;
+    float focalLength;
+    float physW;
+    float physH;
+    uint32_t debayerFourcc;
+    bool vflip;
 };
 
 static constexpr SensorInfo kSensors[] = {
-    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30},
-    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30},
-    {"2", "gc08a3", 3264, 2448, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30},
-    {"3", "gc02m1", 1600, 1200, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30},
+    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30, 5.43f, 8.16f, 6.14f, V4L2_PIX_FMT_SGBRG8, false},
+    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30, 3.50f, 4.64f, 3.49f, V4L2_PIX_FMT_SRGGB8, true},
+    {"2", "gc08a3", 3264, 2448, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.66f, 3.66f, 2.74f, V4L2_PIX_FMT_SRGGB8, false},
+    {"3", "gc02m1", 1600, 1200, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.77f, 2.80f, 2.10f, V4L2_PIX_FMT_SRGGB8, false},
 };
 
 inline const SensorInfo* findSensorById(const std::string& id) {
@@ -263,92 +269,124 @@ inline const uint8_t* getSrgbGammaLut() {
     return lut;
 }
 
-// Fast 2x2 Bayer8 -> I420 debayer with Gray-World AWB + sRGB gamma LUT
+// Fast 4-threaded LUT 2x2 Bayer8 -> I420 debayer with BLC + Gray-World AWB + sRGB gamma
 inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
                         uint32_t width, uint32_t height,
                         uint8_t* dstY, int yStride,
                         uint8_t* dstU, int uStride,
                         uint8_t* dstV, int vStride,
-                        int subdevFd, AutoExposureState& ae) {
+                        int subdevFd, AutoExposureState& ae,
+                        bool vflip = false) {
     if (!src || srcSize < static_cast<size_t>(width) * height) return -1;
     const uint8_t* gamma = getSrgbGammaLut();
     const int gR = static_cast<int>(ae.gainR * 256.0f);
     const int gB = static_cast<int>(ae.gainB * 256.0f);
 
-    uint64_t sumR = 0, sumG = 0, sumB = 0;
-    uint64_t count = 0;
-
-    // Offsets in 2x2 block: p00(top-left), p01(top-right), p10(bot-left), p11(bot-right)
-    for (uint32_t y = 0; y + 1 < height; y += 2) {
-        const uint8_t* row0 = src + y * width;
-        const uint8_t* row1 = row0 + width;
-        uint8_t* y0 = dstY + y * yStride;
-        uint8_t* y1 = y0 + yStride;
-        uint8_t* uRow = dstU + (y >> 1) * uStride;
-        uint8_t* vRow = dstV + (y >> 1) * vStride;
-
-        for (uint32_t x = 0; x + 1 < width; x += 2) {
-            int p00 = row0[x];
-            int p01 = row0[x + 1];
-            int p10 = row1[x];
-            int p11 = row1[x + 1];
-
-            int r, g0, g1, b;
-            switch (fourcc) {
-                case V4L2_PIX_FMT_SGRBG8:
-                    g0 = p00; r = p01; b = p10; g1 = p11;
-                    break;
-                case V4L2_PIX_FMT_SGBRG8:
-                    g0 = p00; b = p01; r = p10; g1 = p11;
-                    break;
-                case V4L2_PIX_FMT_SBGGR8:
-                    b = p00; g0 = p01; g1 = p10; r = p11;
-                    break;
-                case V4L2_PIX_FMT_SRGGB8:
-                default:
-                    r = p00; g0 = p01; g1 = p10; b = p11;
-                    break;
-            }
-
-            // 8-bit black-level subtraction (10-bit 64 -> 8-bit 16)
-            r = (r > 16) ? std::min(255, ((r - 16) * 273) >> 8) : 0;
-            int g = (g0 + g1) >> 1;
-            g = (g > 16) ? std::min(255, ((g - 16) * 273) >> 8) : 0;
-            b = (b > 16) ? std::min(255, ((b - 16) * 273) >> 8) : 0;
-
-            if ((x & 14) == 0 && (y & 14) == 0) {
-                sumR += r;
-                sumG += g;
-                sumB += b;
-                count++;
-            }
-
-            int rAdj = std::min(255, (r * gR) >> 8);
-            int bAdj = std::min(255, (b * gB) >> 8);
-            int rG = gamma[rAdj];
-            int gG = gamma[g];
-            int bG = gamma[bAdj];
-
-            int Y = (66 * rG + 129 * gG + 25 * bG + 128) >> 8;
-            int U = ((-38 * rG - 74 * gG + 112 * bG + 128) >> 8) + 128;
-            int V = ((112 * rG - 94 * gG - 18 * bG + 128) >> 8) + 128;
-
-            uint8_t yv = static_cast<uint8_t>(std::clamp(Y + 16, 16, 235));
-            // Preserve local luma detail inside 2x2 block using green/raw delta
-            y0[x] = yv;
-            y0[x + 1] = yv;
-            y1[x] = yv;
-            y1[x + 1] = yv;
-            uRow[x >> 1] = static_cast<uint8_t>(std::clamp(U, 16, 240));
-            vRow[x >> 1] = static_cast<uint8_t>(std::clamp(V, 16, 240));
-        }
+    uint8_t lutR[256], lutG[256], lutB[256];
+    for (int i = 0; i < 256; i++) {
+        int blc = (i > 16) ? std::min(255, ((i - 16) * 273) >> 8) : 0;
+        lutR[i] = gamma[std::min(255, (blc * gR) >> 8)];
+        lutG[i] = gamma[blc];
+        lutB[i] = gamma[std::min(255, (blc * gB) >> 8)];
     }
 
-    if (count > 0) {
-        float avgR = static_cast<float>(sumR) / count;
-        float avgG = static_cast<float>(sumG) / count;
-        float avgB = static_cast<float>(sumB) / count;
-        ae.update(subdevFd, avgG, avgR, avgG, avgB);
+    // Hoist Bayer channel offsets out of the inner loop (0=p00, 1=p01, 2=p10, 3=p11)
+    int idxR = 0, idxG0 = 1, idxG1 = 2, idxB = 3;
+    switch (fourcc) {
+        case V4L2_PIX_FMT_SGRBG8:
+            idxG0 = 0; idxR = 1; idxB = 2; idxG1 = 3;
+            break;
+        case V4L2_PIX_FMT_SGBRG8:
+            idxG0 = 0; idxB = 1; idxR = 2; idxG1 = 3;
+            break;
+        case V4L2_PIX_FMT_SBGGR8:
+            idxB = 0; idxG0 = 1; idxG1 = 2; idxR = 3;
+            break;
+        case V4L2_PIX_FMT_SRGGB8:
+        default:
+            idxR = 0; idxG0 = 1; idxG1 = 2; idxB = 3;
+            break;
+    }
+
+    const uint32_t halfH = height >> 1;
+    const int kThreads = 4;
+    uint64_t sumR[kThreads] = {}, sumG[kThreads] = {}, sumB[kThreads] = {}, cnt[kThreads] = {};
+
+    auto worker = [&](int tid, uint32_t yStart, uint32_t yEnd) {
+        uint64_t sR = 0, sG = 0, sB = 0, c = 0;
+        const int rOff = (idxR & 1) + ((idxR >> 1) ? static_cast<int>(width) : 0);
+        const int g0Off = (idxG0 & 1) + ((idxG0 >> 1) ? static_cast<int>(width) : 0);
+        const int g1Off = (idxG1 & 1) + ((idxG1 >> 1) ? static_cast<int>(width) : 0);
+        const int bOff = (idxB & 1) + ((idxB >> 1) ? static_cast<int>(width) : 0);
+
+        for (uint32_t y = yStart; y < yEnd; y += 2) {
+            const uint8_t* row = src + y * width;
+            uint32_t outY = vflip ? (height - 2 - y) : y;
+            uint32_t outUV = vflip ? (halfH - 1 - (y >> 1)) : (y >> 1);
+            uint16_t* y0 = reinterpret_cast<uint16_t*>(dstY + outY * yStride);
+            uint16_t* y1 = reinterpret_cast<uint16_t*>(dstY + (outY + 1) * yStride);
+            uint8_t* uRow = dstU + outUV * uStride;
+            uint8_t* vRow = dstV + outUV * vStride;
+            const bool sampleRow = ((y & 14) == 0);
+
+            for (uint32_t x = 0; x + 1 < width; x += 2) {
+                const uint8_t* p = row + x;
+                int rawR = p[rOff];
+                int rawG = (p[g0Off] + p[g1Off]) >> 1;
+                int rawB = p[bOff];
+
+                if (sampleRow && ((x & 14) == 0)) {
+                    sR += (rawR > 16) ? (rawR - 16) : 0;
+                    sG += (rawG > 16) ? (rawG - 16) : 0;
+                    sB += (rawB > 16) ? (rawB - 16) : 0;
+                    c++;
+                }
+
+                int rG = lutR[rawR];
+                int gG = lutG[rawG];
+                int bG = lutB[rawB];
+
+                int Y = ((66 * rG + 129 * gG + 25 * bG + 128) >> 8) + 16;
+                int U = ((-38 * rG - 74 * gG + 112 * bG + 128) >> 8) + 128;
+                int V = ((112 * rG - 94 * gG - 18 * bG + 128) >> 8) + 128;
+
+                uint8_t yv = static_cast<uint8_t>(Y < 16 ? 16 : (Y > 235 ? 235 : Y));
+                uint16_t yy = static_cast<uint16_t>(yv) | (static_cast<uint16_t>(yv) << 8);
+                uint32_t hx = x >> 1;
+                y0[hx] = yy;
+                y1[hx] = yy;
+                uRow[hx] = static_cast<uint8_t>(U < 16 ? 16 : (U > 240 ? 240 : U));
+                vRow[hx] = static_cast<uint8_t>(V < 16 ? 16 : (V > 240 ? 240 : V));
+            }
+        }
+        sumR[tid] = sR;
+        sumG[tid] = sG;
+        sumB[tid] = sB;
+        cnt[tid] = c;
+    };
+
+    uint32_t stripe = ((height / kThreads) & ~1u);
+    std::thread threads[kThreads - 1];
+    for (int t = 0; t < kThreads - 1; t++) {
+        threads[t] = std::thread(worker, t, t * stripe, (t + 1) * stripe);
+    }
+    worker(kThreads - 1, (kThreads - 1) * stripe, height & ~1u);
+    for (int t = 0; t < kThreads - 1; t++) {
+        threads[t].join();
+    }
+
+    uint64_t totR = 0, totG = 0, totB = 0, totC = 0;
+    for (int t = 0; t < kThreads; t++) {
+        totR += sumR[t];
+        totG += sumG[t];
+        totB += sumB[t];
+        totC += cnt[t];
+    }
+    if (totC > 0) {
+        ae.update(subdevFd, static_cast<float>(totG) / totC,
+                  static_cast<float>(totR) / totC,
+                  static_cast<float>(totG) / totC,
+                  static_cast<float>(totB) / totC);
     }
     return 0;
 }
