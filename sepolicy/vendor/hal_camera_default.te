@@ -14,3 +14,5 @@ allow mediaserver mediaextractor_tmpfs:file { getattr map read write };
 typeattribute cameraserver_tmpfs mlstrustedobject;
 typeattribute mediaserver_tmpfs mlstrustedobject;
 typeattribute mediaextractor_tmpfs mlstrustedobject;
+allow hal_camera_default dri_device:chr_file { rw_file_perms ioctl map };
+allow hal_camera_default dmabuf_system_heap_device:chr_file r_file_perms;
