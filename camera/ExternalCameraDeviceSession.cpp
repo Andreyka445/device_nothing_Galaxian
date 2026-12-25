@@ -2200,6 +2200,22 @@ Status ExternalCameraDeviceSession::OutputThread::allocateIntermediateBuffers(
         }
     }
 
+    uint32_t halfW = (v4lSize.width / 2) & ~3u;
+    uint32_t halfH = (v4lSize.height / 2) & ~3u;
+    if (v4lSize.width >= 3000 && halfW >= 640 && halfH >= 480) {
+        if (mYu12HalfFrame == nullptr || mYu12HalfFrame->mWidth != halfW ||
+            mYu12HalfFrame->mHeight != halfH) {
+            mYu12HalfFrame.reset();
+            mYu12HalfFrame = std::make_shared<AllocatedFrame>(halfW, halfH);
+            if (mYu12HalfFrame->allocate(&mYu12HalfFrameLayout) != 0) {
+                ALOGW("%s: allocating half YU12 frame failed, falling back to full", __FUNCTION__);
+                mYu12HalfFrame.reset();
+            }
+        }
+    } else {
+        mYu12HalfFrame.reset();
+    }
+
     // Allocating intermediate YU12 thumbnail frame
     if (mYu12ThumbFrame == nullptr || mYu12ThumbFrame->mWidth != thumbSize.width ||
         mYu12ThumbFrame->mHeight != thumbSize.height) {
@@ -2833,6 +2849,23 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
         }
     }
 
+    std::shared_ptr<AllocatedFrame> activeYu12Frame = mYu12Frame;
+    bool useHalfFrame = false;
+    if (!mCameraMuted && galaxian::isBayer8Fourcc(req->frameIn->mFourcc) &&
+        mYu12HalfFrame != nullptr) {
+        useHalfFrame = true;
+        for (const auto& hb : req->buffers) {
+            if (hb.format == PixelFormat::BLOB || hb.width > mYu12HalfFrame->mWidth ||
+                hb.height > mYu12HalfFrame->mHeight) {
+                useHalfFrame = false;
+                break;
+            }
+        }
+        if (useHalfFrame) {
+            activeYu12Frame = mYu12HalfFrame;
+        }
+    }
+
     // TODO: in some special case maybe we can decode jpg directly to gralloc output?
     if (req->frameIn->mFourcc == V4L2_PIX_FMT_MJPEG ||
         galaxian::isBayer8Fourcc(req->frameIn->mFourcc)) {
@@ -2848,13 +2881,15 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
                     mYu12Frame->mHeight, libyuv::kRotate0, libyuv::FOURCC_RAW);
         } else if (galaxian::isBayer8Fourcc(req->frameIn->mFourcc)) {
             const auto* sInfo = galaxian::findSensorById(parent->getCameraId());
+            const auto& dstLayout = useHalfFrame ? mYu12HalfFrameLayout : mYu12FrameLayout;
             res = galaxian::bayer8ToI420(
                     inData, inDataSize, sInfo ? sInfo->debayerFourcc : req->frameIn->mFourcc,
                     mYu12Frame->mWidth, mYu12Frame->mHeight,
-                    static_cast<uint8_t*>(mYu12FrameLayout.y), mYu12FrameLayout.yStride,
-                    static_cast<uint8_t*>(mYu12FrameLayout.cb), mYu12FrameLayout.cStride,
-                    static_cast<uint8_t*>(mYu12FrameLayout.cr), mYu12FrameLayout.cStride,
-                    parent->getSubdevFd(), mAeState, sInfo ? sInfo->vflip : false);
+                    static_cast<uint8_t*>(dstLayout.y), dstLayout.yStride,
+                    static_cast<uint8_t*>(dstLayout.cb), dstLayout.cStride,
+                    static_cast<uint8_t*>(dstLayout.cr), dstLayout.cStride,
+                    parent->getSubdevFd(), mAeState, sInfo ? sInfo->flipMask : 0,
+                    useHalfFrame ? 2 : 1, sInfo ? sInfo->id : "0");
         } else {
             res = libyuv::MJPGToI420(
                     inData, inDataSize, static_cast<uint8_t*>(mYu12FrameLayout.y),
@@ -2973,7 +3008,7 @@ bool ExternalCameraDeviceSession::OutputThread::threadLoop() {
 
                 YCbCrLayout cropAndScaled;
                 ATRACE_BEGIN("cropAndScaleLocked");
-                int ret = cropAndScaleLocked(mYu12Frame, Size{halBuf.width, halBuf.height},
+                int ret = cropAndScaleLocked(activeYu12Frame, Size{halBuf.width, halBuf.height},
                                              &cropAndScaled);
                 ATRACE_END();
                 if (ret != 0) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <android-base/unique_fd.h>
+#include <cutils/properties.h>
 #include <system/camera_metadata.h>
 #include <dirent.h>
 #include <fcntl.h>
@@ -36,14 +37,14 @@ struct SensorInfo {
     float physW;
     float physH;
     uint32_t debayerFourcc;
-    bool vflip;
+    int flipMask;  // bit0=vflip, bit1=hflip
 };
 
 static constexpr SensorInfo kSensors[] = {
-    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30, 5.43f, 8.16f, 6.14f, V4L2_PIX_FMT_SGBRG8, false},
-    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30, 3.50f, 4.64f, 3.49f, V4L2_PIX_FMT_SRGGB8, true},
-    {"2", "gc08a3", 3264, 2448, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.66f, 3.66f, 2.74f, V4L2_PIX_FMT_SRGGB8, false},
-    {"3", "gc02m1", 1600, 1200, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.77f, 2.80f, 2.10f, V4L2_PIX_FMT_SRGGB8, false},
+    {"0", "s5kgn9", 4080, 3072, V4L2_PIX_FMT_SGRBG8, ANDROID_LENS_FACING_BACK, 90, 30, 5.43f, 8.16f, 6.14f, V4L2_PIX_FMT_SRGGB8, 0},
+    {"1", "gc16b3", 2320, 1744, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_FRONT, 270, 30, 3.50f, 4.64f, 3.49f, V4L2_PIX_FMT_SBGGR8, 1},
+    {"2", "gc08a3", 3264, 2448, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.66f, 3.66f, 2.74f, V4L2_PIX_FMT_SRGGB8, 0},
+    {"3", "gc02m1", 1600, 1200, V4L2_PIX_FMT_SRGGB8, ANDROID_LENS_FACING_BACK, 90, 30, 1.77f, 2.80f, 2.10f, V4L2_PIX_FMT_SRGGB8, 0},
 };
 
 inline const SensorInfo* findSensorById(const std::string& id) {
@@ -193,6 +194,8 @@ struct AutoExposureState {
     int32_t gainMin = 64, gainMax = 1024, gainCur = 128;
     bool initialized = false;
     float gainR = 1.0f, gainG = 1.0f, gainB = 1.0f;
+    uint32_t cachedFourcc = 0;
+    int cachedFlip = -1;
 
     void initFromSubdev(int sfd) {
         if (sfd < 0 || initialized) return;
@@ -269,15 +272,39 @@ inline const uint8_t* getSrgbGammaLut() {
     return lut;
 }
 
-// Fast 4-threaded LUT 2x2 Bayer8 -> I420 debayer with BLC + Gray-World AWB + sRGB gamma
+// Fast 4-threaded LUT 2x2 Bayer8 -> I420 debayer with optional 2x downscale, flip, BLC + AWB + sRGB
 inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
                         uint32_t width, uint32_t height,
                         uint8_t* dstY, int yStride,
                         uint8_t* dstU, int uStride,
                         uint8_t* dstV, int vStride,
                         int subdevFd, AutoExposureState& ae,
-                        bool vflip = false) {
+                        int flipMask = 0, int scaleDiv = 1, const char* camId = "0") {
     if (!src || srcSize < static_cast<size_t>(width) * height) return -1;
+    if (scaleDiv != 1 && scaleDiv != 2) scaleDiv = 1;
+
+    // Live override via debug.galaxian.cam.bayer.<id> and debug.galaxian.cam.flip.<id> (checked every 15 frames)
+    if (ae.cachedFlip < 0 || (ae.frameCount % 15) == 0) {
+        ae.cachedFourcc = fourcc;
+        ae.cachedFlip = flipMask;
+        char propKey[64], propVal[PROPERTY_VALUE_MAX];
+        snprintf(propKey, sizeof(propKey), "debug.galaxian.cam.bayer.%s", camId ? camId : "0");
+        if (property_get(propKey, propVal, "") > 0) {
+            if (strcmp(propVal, "RGGB") == 0) ae.cachedFourcc = V4L2_PIX_FMT_SRGGB8;
+            else if (strcmp(propVal, "GRBG") == 0) ae.cachedFourcc = V4L2_PIX_FMT_SGRBG8;
+            else if (strcmp(propVal, "GBRG") == 0) ae.cachedFourcc = V4L2_PIX_FMT_SGBRG8;
+            else if (strcmp(propVal, "BGGR") == 0) ae.cachedFourcc = V4L2_PIX_FMT_SBGGR8;
+        }
+        snprintf(propKey, sizeof(propKey), "debug.galaxian.cam.flip.%s", camId ? camId : "0");
+        if (property_get(propKey, propVal, "") > 0) {
+            ae.cachedFlip = atoi(propVal) & 3;
+        }
+    }
+    fourcc = ae.cachedFourcc;
+    flipMask = ae.cachedFlip;
+    const bool vflip = (flipMask & 1) != 0;
+    const bool hflip = (flipMask & 2) != 0;
+
     const uint8_t* gamma = getSrgbGammaLut();
     const int gR = static_cast<int>(ae.gainR * 256.0f);
     const int gB = static_cast<int>(ae.gainB * 256.0f);
@@ -290,7 +317,6 @@ inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
         lutB[i] = gamma[std::min(255, (blc * gB) >> 8)];
     }
 
-    // Hoist Bayer channel offsets out of the inner loop (0=p00, 1=p01, 2=p10, 3=p11)
     int idxR = 0, idxG0 = 1, idxG1 = 2, idxB = 3;
     switch (fourcc) {
         case V4L2_PIX_FMT_SGRBG8:
@@ -308,34 +334,43 @@ inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
             break;
     }
 
-    const uint32_t halfH = height >> 1;
+    const uint32_t outW = (scaleDiv == 2) ? ((width / 2) & ~3u) : (width & ~1u);
+    const uint32_t outH = (scaleDiv == 2) ? ((height / 2) & ~3u) : (height & ~1u);
+    const uint32_t halfOutW = outW >> 1;
+    const uint32_t halfOutH = outH >> 1;
+    const uint32_t step = static_cast<uint32_t>(2 * scaleDiv);
+    const uint32_t srcHLimit = outH * static_cast<uint32_t>(scaleDiv);
+    const uint32_t srcWLimit = outW * static_cast<uint32_t>(scaleDiv);
     const int kThreads = 4;
     uint64_t sumR[kThreads] = {}, sumG[kThreads] = {}, sumB[kThreads] = {}, cnt[kThreads] = {};
 
-    auto worker = [&](int tid, uint32_t yStart, uint32_t yEnd) {
+    auto worker = [&](int tid, uint32_t oyStart, uint32_t oyEnd) {
         uint64_t sR = 0, sG = 0, sB = 0, c = 0;
         const int rOff = (idxR & 1) + ((idxR >> 1) ? static_cast<int>(width) : 0);
         const int g0Off = (idxG0 & 1) + ((idxG0 >> 1) ? static_cast<int>(width) : 0);
         const int g1Off = (idxG1 & 1) + ((idxG1 >> 1) ? static_cast<int>(width) : 0);
         const int bOff = (idxB & 1) + ((idxB >> 1) ? static_cast<int>(width) : 0);
 
-        for (uint32_t y = yStart; y < yEnd; y += 2) {
-            const uint8_t* row = src + y * width;
-            uint32_t outY = vflip ? (height - 2 - y) : y;
-            uint32_t outUV = vflip ? (halfH - 1 - (y >> 1)) : (y >> 1);
+        for (uint32_t oy = oyStart; oy < oyEnd; oy += 2) {
+            uint32_t sy = oy * static_cast<uint32_t>(scaleDiv);
+            if (sy + 1 >= srcHLimit) break;
+            const uint8_t* row = src + sy * width;
+            uint32_t outY = vflip ? (outH - 2 - oy) : oy;
+            uint32_t outUV = vflip ? (halfOutH - 1 - (oy >> 1)) : (oy >> 1);
             uint16_t* y0 = reinterpret_cast<uint16_t*>(dstY + outY * yStride);
             uint16_t* y1 = reinterpret_cast<uint16_t*>(dstY + (outY + 1) * yStride);
             uint8_t* uRow = dstU + outUV * uStride;
             uint8_t* vRow = dstV + outUV * vStride;
-            const bool sampleRow = ((y & 14) == 0);
+            const bool sampleRow = ((oy & 14) == 0);
 
-            for (uint32_t x = 0; x + 1 < width; x += 2) {
-                const uint8_t* p = row + x;
+            uint32_t ox = 0;
+            for (uint32_t sx = 0; sx + 1 < srcWLimit && ox < halfOutW; sx += step, ox++) {
+                const uint8_t* p = row + sx;
                 int rawR = p[rOff];
                 int rawG = (p[g0Off] + p[g1Off]) >> 1;
                 int rawB = p[bOff];
 
-                if (sampleRow && ((x & 14) == 0)) {
+                if (sampleRow && ((ox & 7) == 0)) {
                     sR += (rawR > 16) ? (rawR - 16) : 0;
                     sG += (rawG > 16) ? (rawG - 16) : 0;
                     sB += (rawB > 16) ? (rawB - 16) : 0;
@@ -352,11 +387,11 @@ inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
 
                 uint8_t yv = static_cast<uint8_t>(Y < 16 ? 16 : (Y > 235 ? 235 : Y));
                 uint16_t yy = static_cast<uint16_t>(yv) | (static_cast<uint16_t>(yv) << 8);
-                uint32_t hx = x >> 1;
-                y0[hx] = yy;
-                y1[hx] = yy;
-                uRow[hx] = static_cast<uint8_t>(U < 16 ? 16 : (U > 240 ? 240 : U));
-                vRow[hx] = static_cast<uint8_t>(V < 16 ? 16 : (V > 240 ? 240 : V));
+                uint32_t outX = hflip ? (halfOutW - 1 - ox) : ox;
+                y0[outX] = yy;
+                y1[outX] = yy;
+                uRow[outX] = static_cast<uint8_t>(U < 16 ? 16 : (U > 240 ? 240 : U));
+                vRow[outX] = static_cast<uint8_t>(V < 16 ? 16 : (V > 240 ? 240 : V));
             }
         }
         sumR[tid] = sR;
@@ -365,12 +400,12 @@ inline int bayer8ToI420(const uint8_t* src, size_t srcSize, uint32_t fourcc,
         cnt[tid] = c;
     };
 
-    uint32_t stripe = ((height / kThreads) & ~1u);
+    uint32_t stripe = ((outH / kThreads) & ~1u);
     std::thread threads[kThreads - 1];
     for (int t = 0; t < kThreads - 1; t++) {
         threads[t] = std::thread(worker, t, t * stripe, (t + 1) * stripe);
     }
-    worker(kThreads - 1, (kThreads - 1) * stripe, height & ~1u);
+    worker(kThreads - 1, (kThreads - 1) * stripe, outH);
     for (int t = 0; t < kThreads - 1; t++) {
         threads[t].join();
     }

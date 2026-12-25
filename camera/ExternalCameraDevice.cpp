@@ -59,11 +59,13 @@ ExternalCameraDevice::ExternalCameraDevice(const std::string& devicePath,
       mSensor(galaxian::findSensorById(sensorId)),
       mDevicePath(devicePath),
       mCfg(config) {
-    std::smatch sm;
-    if (std::regex_match(mDevicePath, sm, kDevicePathRE)) {
-        mCameraId = std::to_string(mCfg.cameraIdOffset + std::stoi(sm[1]));
-    } else {
-        ALOGE("%s: device path match failed for %s", __FUNCTION__, mDevicePath.c_str());
+    if (mCameraId.empty()) {
+        std::smatch sm;
+        if (std::regex_match(mDevicePath, sm, kDevicePathRE)) {
+            mCameraId = std::to_string(mCfg.cameraIdOffset + std::stoi(sm[1]));
+        } else {
+            ALOGE("%s: device path match failed for %s", __FUNCTION__, mDevicePath.c_str());
+        }
     }
 }
 
