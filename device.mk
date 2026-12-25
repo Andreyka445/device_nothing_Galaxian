@@ -183,6 +183,7 @@ PRODUCT_PACKAGES += \
     fstab.zram \
     fstab.mt6878 \
     fstab.mt6878.vendor_ramdisk \
+    fstab.mt6878.recovery \
     init.connectivity.rc \
     init.mt6878.rc \
     init.mt6878.usb.rc \
@@ -362,11 +363,23 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
-# NFC (disabled during mainline bringup)
+# NFC
+PRODUCT_PACKAGES += \
+    android.hardware.nfc-service-tms
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
+    frameworks/native/data/etc/android.hardware.nfc.hce.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hce.xml \
+    frameworks/native/data/etc/android.hardware.nfc.hcef.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hcef.xml \
+    frameworks/native/data/etc/android.hardware.nfc.ese.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.ese.xml
 
 # USB
+$(call soong_config_set_bool,android_hardware_mediatek_usb,audio_accessory_supported,true)
 $(call soong_config_set_bool,mediatek_gadget,use_custom_usb_gadget_rc,true)
-# Mainline USB uses configfs=1 (no /sys/class/typec/port0)
+
+PRODUCT_PACKAGES += \
+    android.hardware.usb-service.mediatek \
+    android.hardware.usb.gadget-service.mediatek
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
@@ -443,3 +456,18 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml \
     frameworks/native/data/etc/android.hardware.telephony.ims.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.ims.xml
+
+# Display brightness curve and HBM config for drm_hwcomposer local:0
+PRODUCT_COPY_FILES += \
+    vendor/nothing/Galaxian/proprietary/vendor/etc/displayconfig/display_id_4627039422300187648.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_0.xml
+
+# MindTheGapps
+$(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
+
+# Mainline 7.4 has no /dev/ashmem; set sys.use_memfd from system props (not vendor_init)
+PRODUCT_SYSTEM_PROPERTIES += \
+    sys.use_memfd=true
+
+# Mainline V4L2 Camera Provider HAL (s5kgn9/gc16b3/gc08a3/gc02m1)
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider-service.galaxian

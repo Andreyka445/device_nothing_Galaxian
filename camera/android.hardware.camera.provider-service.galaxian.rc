@@ -1,0 +1,7 @@
+service vendor.camera-provider-galaxian /vendor/bin/hw/android.hardware.camera.provider-service.galaxian
+    class hal
+    user cameraserver
+    group audio camera input drmrpc system
+    ioprio rt 4
+    capabilities SYS_NICE
+    task_profiles CameraServiceCapacity MaxPerformance
