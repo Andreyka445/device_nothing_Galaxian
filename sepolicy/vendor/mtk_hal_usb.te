@@ -1,1 +1,5 @@
 allow mtk_hal_usb sysfs_udc:dir search;
+r_dir_file(mtk_hal_usb, sysfs_udc)
+allow mtk_hal_usb configfs:lnk_file create_file_perms;
+allow mtk_hal_usb functionfs:dir { r_dir_perms watch watch_reads };
+allow mtk_hal_usb functionfs:file r_file_perms;

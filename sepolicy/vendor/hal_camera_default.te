@@ -1,0 +1,10 @@
+# Allow Galaxian V4L2 camera provider access to /dev/video*, /dev/media*, /dev/v4l-subdev*
+allow hal_camera_default video_device:chr_file rw_file_perms;
+allow hal_camera_default device:dir r_dir_perms;
+allow hal_camera_default mtk_v4l2_media_device:chr_file rw_file_perms;
+
+# Allow FMQ memfd:MessageQueue on mainline kernel (labeled tmpfs:file)
+allow hal_camera_default tmpfs:file { read write getattr map };
+
+# Allow AIDL graphics allocator and mapper client access
+hal_client_domain(hal_camera_default, hal_graphics_allocator)

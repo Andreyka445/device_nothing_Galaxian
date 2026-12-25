@@ -1,0 +1,4 @@
+# Mainline 7.4 devtmpfs & firmware_load
+allow kernel vendor_file:system firmware_load;
+allow kernel device:dir { add_name create remove_name write };
+allow kernel device:chr_file { create setattr };

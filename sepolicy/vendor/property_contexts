@@ -29,3 +29,6 @@ vendor.galaxianparts.thermal_error    u:object_r:vendor_galaxianparts_thermal_st
 vendor.galaxianparts.thermal_errno    u:object_r:vendor_galaxianparts_thermal_state_prop:s0 exact int
 vendor.galaxianparts.thermal_profile  u:object_r:vendor_galaxianparts_thermal_state_prop:s0 exact string
 vendor.galaxianparts.thermal_result_id u:object_r:vendor_galaxianparts_thermal_state_prop:s0 exact int
+
+# NFC (TMS THN31)
+vendor.tms.nfc.          u:object_r:vendor_tms_nfc_prop:s0

@@ -1,0 +1,48 @@
+# Mainline 7.4 GPU / DRM / memfd / sysfs / gatekeeper rules for Enforcing
+allow surfaceflinger dri_device:chr_file { getattr map };
+allow surfaceflinger sysfs_gpu:file { getattr open read };
+allow bootanim sysfs_gpu:file { getattr open read };
+allow system_server sysfs_gpu:file { getattr open read };
+allow { appdomain -isolated_app_all } sysfs_gpu:file { getattr open read };
+
+# Mainline 7.4 memfd_create uses tmpfs without type_transition; allow MCS write
+typeattribute tmpfs mlstrustedobject;
+allow { surfaceflinger audioserver hal_allocator_server mediaserver mediaextractor mediaswcodec } tmpfs:file { getattr map read write };
+allow { appdomain -isolated_app_all } tmpfs:file { getattr map read write };
+allow system_server tmpfs:file { getattr map read write };
+
+# Nonsecure gatekeeper ISharedSecret/gatekeeper (required by keystore2 during boot)
+add_service(hal_gatekeeper_default, vendor_sharedsecret_gatekeeper_service)
+allow keystore vendor_sharedsecret_gatekeeper_service:service_manager find;
+binder_call(keystore, hal_gatekeeper_default)
+
+allow fsck sysfs_devices_block:dir search;
+allow fsck sysfs_devices_block:file r_file_perms;
+
+# vold mount checks
+allow vold mnt_product_file:dir search;
+allow vold mnt_vendor_file:dir { ioctl open read };
+
+# hal_power_default DRM sysfs lookup
+allow hal_power_default sysfs_gpu:dir search;
+
+
+# mtkpower AIDL stub service
+binder_use(mtk_hal_power)
+add_service(mtk_hal_power, vendor_mtk_power_service)
+allow mtk_hal_power hal_power_service:service_manager find;
+
+# Mainline 7.4 memfd_create maps to *_tmpfs (no Android memfd_file class)
+typeattribute mediaswcodec mlstrustedsubject;
+allow { mediaswcodec audioserver mediaextractor mediaserver surfaceflinger } { appdomain_tmpfs system_server_tmpfs mediaserver_tmpfs }:file { getattr map read write };
+
+# hal_audio_default -> mtkpower stub
+allow hal_audio_default vendor_mtk_power_service:service_manager find;
+binder_call(hal_audio_default, mtk_hal_power)
+
+# Mainline 7.4 audioserver memfd_create maps to audioserver_tmpfs (no memfd_file class)
+typeattribute audioserver_tmpfs mlstrustedobject;
+allow { system_server mediaserver mediaextractor mediaswcodec surfaceflinger } audioserver_tmpfs:file { getattr map read write };
+allow { appdomain -isolated_app_all } audioserver_tmpfs:file { getattr map read write };
+binder_use(lbs_hidl_service)
+add_service(lbs_hidl_service, vendor_mtk_lbs_service)

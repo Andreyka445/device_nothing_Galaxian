@@ -8,3 +8,4 @@ allow hal_power_default {
     surfaceflinger
     system_server
 }:process setsched;
+allow hal_power_default tmpfs:file { map read write };

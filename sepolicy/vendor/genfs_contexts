@@ -56,7 +56,7 @@ genfscon sysfs /devices/platform/soc/11d71000.i2c/i2c-11/11-0065/power_supply/sg
 genfscon sysfs /devices/platform/soc/11d71000.i2c/i2c-11/11-0065/power_supply/sgm-cp-standalone/wakeup44                         u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11e02000.i2c/i2c-7/7-0031/wakeup                                                            u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/11e03000.i2c/i2c-8/8-002d/wakeup                                                            u:object_r:sysfs_wakeup:s0
-genfscon sysfs /devices/platform/soc/1cc04000.spmi/spmi-0/0-04/wakeup                                                            u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/1cc04000.spmi/spmi-0/0-04/wakeup                                                            u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1cc04000.spmi/spmi-0/0-05/wakeup                                                            u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1cc04000.spmi/spmi-0/0-06/wakeup                                                            u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc/1cc04000.spmi/spmi-0/0-09/mt6685-rtc/rtc/rtc0/alarmtimer.0.auto/wakeup                      u:object_r:sysfs_wakeup:s0
@@ -96,3 +96,20 @@ genfscon sysfs /kernel/ged/hal/gpu_utilization u:object_r:vendor_galaxian_gpu_ut
 # system_app without write access. The device name is re-checkable with:
 #   ls /sys/devices/platform/ | grep breathing
 genfscon sysfs /devices/platform/3.breathing_lights/leds/noth_leds u:object_r:vendor_galaxian_glyph:s0
+
+# Mainline 7.4 (soc@0) sysfs labels
+genfscon sysfs /devices/platform/soc@0/13000000.gpu                                                    u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc@0/1401a000.dsi/1401a000.dsi.0/backlight                           u:object_r:sysfs_leds:s0
+genfscon sysfs /devices/platform/soc@0/112b0000.ufshci/host0/target0:0:0                               u:object_r:sysfs_devices_block:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/wakeup                                u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/14000000.syscon/mediatek-drm.1.auto                             u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc@0/11201000.usb0/wakeup                                            u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:adc/wakeup                                        u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/wakeup                                       u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/power_supply/tcpm-source-psy-11280000.i2c:pmic@34:tcpc/wakeup7 u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:battery-gauge/power_supply/mt6375-gauge/wakeup9   u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:charger/power_supply/mt6375-charger/wakeup3       u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11201000.usb0/udc                                              u:object_r:sysfs_udc:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/typec      u:object_r:sysfs_usb_nonplat:s0
+genfscon sysfs /devices/platform/soc@0/11201000.usb0/11200000.xhci0/wakeup                          u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11c20000.i2c/i2c-0/0-0028/wakeup                               u:object_r:sysfs_wakeup:s0

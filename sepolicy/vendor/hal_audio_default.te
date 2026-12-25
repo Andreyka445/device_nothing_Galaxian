@@ -1,0 +1,2 @@
+# memfd MessageQueue
+allow hal_audio_default tmpfs:file { map read write };
