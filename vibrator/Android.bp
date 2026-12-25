@@ -21,7 +21,6 @@ cc_binary {
         "liblog",
         "libbase",
         "libbinder_ndk",
-        "libaacvibrator",
         "android.hardware.vibrator-V2-ndk",
     ],
 }
