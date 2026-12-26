@@ -22,11 +22,15 @@ Required repos💫:
 
 Vendor tree: Regenerate it via yourself im lazy to push
 
-kernel tree: https://github.com/Andreyka445/android_device_nothing_Galaxian-kernel
+kernel tree: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian
+
+Kernel modules: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian
+
+bootable/u-boot: https://github.com/Linux-Mainline-for-Galaxian/u-boot
 
 hw/mtk: https://github.com/Nothing-Phone-3a-Lite/hardware_mediatek
 
-sepolicy: 
+sepolicy: https://github.com/Nothing-Phone-3a-Lite/device_mediatek_sepolicy_vndr
 
 Dolby: https://github.com/samakshkambxj/hardware_dolby
 
