@@ -779,18 +779,34 @@ status_t fillCaptureResultCommon(CameraMetadata& md, nsecs_t timestamp,
     // For USB camera, we don't know the AE state. Set the state to converged to
     // indicate the frame should be good to use. Then apps don't have to wait the
     // AE state.
-    const uint8_t aeState = ANDROID_CONTROL_AE_STATE_CONVERGED;
-    UPDATE(md, ANDROID_CONTROL_AE_STATE, &aeState, 1);
-
-    const uint8_t ae_lock = ANDROID_CONTROL_AE_LOCK_OFF;
+    uint8_t ae_lock = ANDROID_CONTROL_AE_LOCK_OFF;
+    if (md.exists(ANDROID_CONTROL_AE_LOCK)) {
+        auto entry = md.find(ANDROID_CONTROL_AE_LOCK);
+        if (entry.count > 0 && entry.data.u8[0] == ANDROID_CONTROL_AE_LOCK_ON) {
+            ae_lock = ANDROID_CONTROL_AE_LOCK_ON;
+        }
+    }
     UPDATE(md, ANDROID_CONTROL_AE_LOCK, &ae_lock, 1);
 
-    // Set AWB state to converged to indicate the frame should be good to use.
-    const uint8_t awbState = ANDROID_CONTROL_AWB_STATE_CONVERGED;
-    UPDATE(md, ANDROID_CONTROL_AWB_STATE, &awbState, 1);
+    const uint8_t aeState = (ae_lock == ANDROID_CONTROL_AE_LOCK_ON)
+                                    ? ANDROID_CONTROL_AE_STATE_LOCKED
+                                    : ANDROID_CONTROL_AE_STATE_CONVERGED;
+    UPDATE(md, ANDROID_CONTROL_AE_STATE, &aeState, 1);
 
-    const uint8_t awbLock = ANDROID_CONTROL_AWB_LOCK_OFF;
+    uint8_t awbLock = ANDROID_CONTROL_AWB_LOCK_OFF;
+    if (md.exists(ANDROID_CONTROL_AWB_LOCK)) {
+        auto entry = md.find(ANDROID_CONTROL_AWB_LOCK);
+        if (entry.count > 0 && entry.data.u8[0] == ANDROID_CONTROL_AWB_LOCK_ON) {
+            awbLock = ANDROID_CONTROL_AWB_LOCK_ON;
+        }
+    }
     UPDATE(md, ANDROID_CONTROL_AWB_LOCK, &awbLock, 1);
+
+    // Set AWB state to converged/locked to indicate the frame should be good to use.
+    const uint8_t awbState = (awbLock == ANDROID_CONTROL_AWB_LOCK_ON)
+                                     ? ANDROID_CONTROL_AWB_STATE_LOCKED
+                                     : ANDROID_CONTROL_AWB_STATE_CONVERGED;
+    UPDATE(md, ANDROID_CONTROL_AWB_STATE, &awbState, 1);
 
     const uint8_t flashState = ANDROID_FLASH_STATE_UNAVAILABLE;
     UPDATE(md, ANDROID_FLASH_STATE, &flashState, 1);

@@ -164,6 +164,9 @@ ndk::ScopedAStatus ExternalCameraDevice::open(
                             mCameraCharacteristics, mCameraId, std::move(fd));
     if (session != nullptr) {
         session->setSubdevFd(std::move(subdevFd));
+        if (mCameraId == "0") {
+            session->setLensFd(galaxian::openLensSubdev("pd9302a"));
+        }
     }
     if (session == nullptr) {
         ALOGE("%s: camera device session allocation failed", __FUNCTION__);
@@ -238,6 +241,7 @@ bool ExternalCameraDevice::isInitFailedLocked() {
 void ExternalCameraDevice::initSupportedFormatsLocked(int /*fd*/) {
     mSupportedFormats.clear();
     static constexpr struct { uint32_t w; uint32_t h; } kStdSizes[] = {
+        {320, 240},
         {640, 480},
         {1280, 720},
         {1280, 960},
@@ -428,7 +432,7 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
     const uint8_t antibandingMode = ANDROID_CONTROL_AE_ANTIBANDING_MODE_AUTO;
     UPDATE(ANDROID_CONTROL_AE_AVAILABLE_ANTIBANDING_MODES, &antibandingMode, 1);
 
-    const int32_t controlMaxRegions[] = {/*AE*/ 0, /*AWB*/ 0, /*AF*/ 0};
+    const int32_t controlMaxRegions[] = {/*AE*/ 1, /*AWB*/ 0, /*AF*/ (mCameraId == "0") ? 1 : 0};
     UPDATE(ANDROID_CONTROL_MAX_REGIONS, controlMaxRegions, ARRAY_SIZE(controlMaxRegions));
 
     const uint8_t videoStabilizationMode = ANDROID_CONTROL_VIDEO_STABILIZATION_MODE_OFF;
@@ -470,7 +474,9 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
     UPDATE(ANDROID_JPEG_AVAILABLE_THUMBNAIL_SIZES, jpegAvailableThumbnailSizes,
            ARRAY_SIZE(jpegAvailableThumbnailSizes));
 
-    const int32_t jpegMaxSize = mCfg.maxJpegBufSize;
+    const int32_t sensorJpegMax =
+            static_cast<int32_t>(static_cast<int64_t>(mSensor->width) * mSensor->height * 3 / 2);
+    const int32_t jpegMaxSize = std::max<int32_t>(mCfg.maxJpegBufSize, sensorJpegMax);
     UPDATE(ANDROID_JPEG_MAX_SIZE, &jpegMaxSize, 1);
 
     // android.lens
@@ -519,9 +525,12 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
 
     // android.scaler
     // TODO: b/72263447 V4L2_CID_ZOOM_*
-    const float scalerAvailableMaxDigitalZoom[] = {1};
+    const float scalerAvailableMaxDigitalZoom[] = {10.0f};
     UPDATE(ANDROID_SCALER_AVAILABLE_MAX_DIGITAL_ZOOM, scalerAvailableMaxDigitalZoom,
            ARRAY_SIZE(scalerAvailableMaxDigitalZoom));
+    const float controlZoomRatioRange[] = {1.0f, 10.0f};
+    UPDATE(ANDROID_CONTROL_ZOOM_RATIO_RANGE, controlZoomRatioRange,
+           ARRAY_SIZE(controlZoomRatioRange));
 
     const uint8_t croppingType = ANDROID_SCALER_CROPPING_TYPE_CENTER_ONLY;
     UPDATE(ANDROID_SCALER_CROPPING_TYPE, &croppingType, 1);
@@ -584,6 +593,12 @@ status_t ExternalCameraDevice::initDefaultCharsKeys(
                                             ANDROID_CONTROL_AE_TARGET_FPS_RANGE,
                                             ANDROID_CONTROL_AF_MODE,
                                             ANDROID_CONTROL_AF_TRIGGER,
+                                           ANDROID_CONTROL_AF_REGIONS,
+                                           ANDROID_CONTROL_AE_REGIONS,
+                                           ANDROID_CONTROL_ZOOM_RATIO,
+                                            ANDROID_CONTROL_AF_REGIONS,
+                                            ANDROID_CONTROL_AE_REGIONS,
+                                            ANDROID_CONTROL_ZOOM_RATIO,
                                             ANDROID_CONTROL_AWB_LOCK,
                                             ANDROID_CONTROL_AWB_MODE,
                                             ANDROID_CONTROL_CAPTURE_INTENT,
@@ -668,8 +683,16 @@ status_t ExternalCameraDevice::initCameraControlsCharsKeys(
            ARRAY_SIZE(controlAeCompensationStep));
 
     // TODO: Check V4L2_CID_AUTO_FOCUS_*.
-    const uint8_t afAvailableModes[] = {ANDROID_CONTROL_AF_MODE_AUTO, ANDROID_CONTROL_AF_MODE_OFF};
-    UPDATE(ANDROID_CONTROL_AF_AVAILABLE_MODES, afAvailableModes, ARRAY_SIZE(afAvailableModes));
+    if (mCameraId == "0") {
+        const uint8_t afModesMain[] = {ANDROID_CONTROL_AF_MODE_CONTINUOUS_PICTURE,
+                                       ANDROID_CONTROL_AF_MODE_CONTINUOUS_VIDEO,
+                                       ANDROID_CONTROL_AF_MODE_AUTO,
+                                       ANDROID_CONTROL_AF_MODE_OFF};
+        UPDATE(ANDROID_CONTROL_AF_AVAILABLE_MODES, afModesMain, ARRAY_SIZE(afModesMain));
+    } else {
+        const uint8_t afAvailableModes[] = {ANDROID_CONTROL_AF_MODE_AUTO, ANDROID_CONTROL_AF_MODE_OFF};
+        UPDATE(ANDROID_CONTROL_AF_AVAILABLE_MODES, afAvailableModes, ARRAY_SIZE(afAvailableModes));
+    }
 
     // TODO: V4L2_CID_SCENE_MODE
     const uint8_t availableSceneMode = ANDROID_CONTROL_SCENE_MODE_DISABLED;
@@ -682,9 +705,12 @@ status_t ExternalCameraDevice::initCameraControlsCharsKeys(
     UPDATE(ANDROID_CONTROL_AWB_LOCK_AVAILABLE, &awbLockAvailable, 1);
 
     // TODO: V4L2_CID_ZOOM_*
-    const float scalerAvailableMaxDigitalZoom[] = {1};
+    const float scalerAvailableMaxDigitalZoom[] = {10.0f};
     UPDATE(ANDROID_SCALER_AVAILABLE_MAX_DIGITAL_ZOOM, scalerAvailableMaxDigitalZoom,
            ARRAY_SIZE(scalerAvailableMaxDigitalZoom));
+    const float controlZoomRatioRange[] = {1.0f, 10.0f};
+    UPDATE(ANDROID_CONTROL_ZOOM_RATIO_RANGE, controlZoomRatioRange,
+           ARRAY_SIZE(controlZoomRatioRange));
 
     return OK;
 }

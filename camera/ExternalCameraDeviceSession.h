@@ -77,6 +77,9 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
     bool isClosed();
     void setSubdevFd(unique_fd fd) { mSubdevFd = std::move(fd); }
     int getSubdevFd() const override { return mSubdevFd.get(); }
+    void setLensFd(unique_fd fd) { mLensFd = std::move(fd); }
+    int getLensFd() const override { return mLensFd.get(); }
+    void releaseV4l2Frame(std::shared_ptr<HalRequest>& req) override;
     std::string getCameraId() const override { return mCameraId; }
 
     ScopedAStatus close() override;
@@ -147,6 +150,7 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
 
         std::mutex mLock;
         bool mRequestingBuffer = false;
+        bool mRequestDone = false;
 
         std::vector<HalStreamBuffer> mBufferReqs;
         std::vector<HalStreamBuffer> mPendingReturnBufferReqs;
@@ -157,7 +161,7 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
         // when requesting 1st buffer from a stream.
         // TODO: consider a separate timeout for new vs. steady state?
         // TODO: or make sure framework is warming up the pipeline during configure new stream?
-        static const int kReqProcTimeoutMs = 132;
+        static const int kReqProcTimeoutMs = 1500;
 
         static const int kReqWaitTimeoutMs = 33;
         static const int kReqWaitTimesWarn = 90;   // 33ms * 90 ~= 3 sec
@@ -178,6 +182,7 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
         Status submitRequest(const std::shared_ptr<HalRequest>&);
         void flush();
         void dump(int fd);
+        bool isAfLocked() const { return mAfLocked.load(std::memory_order_relaxed); }
         bool threadLoop() override;
 
         void setExifMakeModel(const std::string& make, const std::string& model);
@@ -238,6 +243,9 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
         uint32_t mTestPatternData[4] = {0, 0, 0, 0};
         bool mCameraMuted = false;
         galaxian::AutoExposureState mAeState;
+        galaxian::AutoFocusState mAfState;
+        std::atomic<bool> mAfLocked{true};
+        float mZoomRatio = 1.0f;
         bool mSessionTorchOn = false;
         uint32_t mBlobBufferSize = 0;  // 0 -> HAL derive buffer size, else: use given size
 
@@ -326,6 +334,7 @@ class ExternalCameraDeviceSession : public BnCameraDeviceSession, public OutputT
     // Setup in constructor, reset in close() after OutputThread is joined
     unique_fd mV4l2Fd;
     unique_fd mSubdevFd;
+    unique_fd mLensFd;
 
     // device is closed either
     //    - closed by user

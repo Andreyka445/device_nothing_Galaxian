@@ -285,6 +285,8 @@ struct OutputThreadInterface {
 
     virtual ssize_t getJpegBufferSize(int32_t width, int32_t height) const = 0;
     virtual int getSubdevFd() const { return -1; }
+    virtual int getLensFd() const { return -1; }
+    virtual void releaseV4l2Frame(std::shared_ptr<HalRequest>& /*req*/) {}
     virtual std::string getCameraId() const { return "0"; }
 };
 
