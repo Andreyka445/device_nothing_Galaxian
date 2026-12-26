@@ -1113,6 +1113,7 @@ on property:sys.boot_completed=1
     insmod /vendor/etc/modules/gc08a3.ko
     insmod /vendor/etc/modules/gc02m1.ko
     wait /dev/video0 3
+    setprop vendor.camera.aux.packagelist org.lineageos.aperture,com.mediatek.camera,com.nothing.camera
     restart vendor.camera-provider-galaxian
 
 #

@@ -18,7 +18,7 @@ bluetooth.profile.sap.server.enabled=true
 
 # Camera
 ro.com.google.lens.oem_camera_package=com.nothing.camera
-vendor.camera.aux.packagelist=com.mediatek.camera,com.nothing.ois.cal,com.nothing.camera,com.tools.cit
+vendor.camera.aux.packagelist=org.lineageos.aperture,com.mediatek.camera,com.nothing.camera
 ro.camerax.extensions.enabled=true
 # TODO: set Galaxian stock brand_device_name (Galaga uses "CMF by Nothing Phone 2 Pro")
 

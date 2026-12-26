@@ -46,3 +46,7 @@ allow { system_server mediaserver mediaextractor mediaswcodec surfaceflinger } a
 allow { appdomain -isolated_app_all } audioserver_tmpfs:file { getattr map read write };
 binder_use(lbs_hidl_service)
 add_service(lbs_hidl_service, vendor_mtk_lbs_service)
+
+# In-process minigbm_upstream mapper5 access for media/camera services
+allow { mediaserver mediaswcodec mediaextractor cameraserver } dri_device:chr_file { rw_file_perms ioctl map };
+allow { mediaserver mediaswcodec mediaextractor cameraserver } dmabuf_system_heap_device:chr_file r_file_perms;
