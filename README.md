@@ -2,6 +2,8 @@
 
 The Nothing Phone (3a) Lite (codenamed _"Galaxian"_) is a mid-range smartphone from Nothing released in late 2025.
 
+This bracnh of tree using Linux Mainline kernel, lineage-24.0-prebuilt will no longer support, next lineage-24.2 will be shipped only with Mainline kernel.
+
 ## Device specifications
 
 Basic   | Spec Sheet
@@ -10,17 +12,16 @@ CPU     | 4x ARM Cortex-A78 @ 2.50 GHz | 4x ARM Cortex-A55 @ 2.00 GHz
 Chipset | Mediatek Dimensity 7300 Pro
 GPU     | Mali-G615 MP2
 Memory  | 8 GB RAM
-Shipped Android Version | 15 (Currently tree based on NOS 4.1 v1508)
+Shipped Android Version | 15
 Storage | 128 / 256 GB
 Battery | 5000 mAh
 Display | 1084 x 2392 pixels, 6.77 inches, 60/120 hz
-Local manifest | https://github.com/Andreyka445/local_manifest
 
 ![Nothing Phone (3a) Lite](https://4pda.to/forum/dl/post/34278358/Nothing_%283a%29_Lite_%2804%29.jpg)
 
 Required repos💫:
 
-Vendor tree: Regenerate it via yourself im lazy to push
+Vendor tree: https://github.com/Andreyka445/vendor_nothing_galaxian
 
 kernel tree: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian
 
