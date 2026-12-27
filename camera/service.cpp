@@ -19,6 +19,7 @@
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
 #include <csignal>
+#include <unistd.h>
 
 using ::android::hardware::camera::provider::implementation::ExternalCameraProvider;
 
@@ -30,6 +31,15 @@ const int HWBINDER_THREAD_COUNT = 6;
 int main() {
     signal(SIGPIPE, SIG_IGN);
     ALOGI("CameraProvider: Galaxian internal V4L2 camera service is starting.");
+
+    for (int i = 0; i < 300; ++i) {
+        if (access("/dev/video0", R_OK | W_OK) == 0 &&
+            access("/dev/media0", R_OK | W_OK) == 0) {
+            usleep(200000);
+            break;
+        }
+        usleep(200000);
+    }
 
     ABinderProcess_setThreadPoolMaxThreadCount(HWBINDER_THREAD_COUNT);
 
