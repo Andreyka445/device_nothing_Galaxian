@@ -62,10 +62,12 @@ $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_
 # Disable SurfaceFlinger background blur across ROMs with TARGET_ENABLE_BLUR ?= true
 TARGET_ENABLE_BLUR := false
 
-#Dolby
-# [mainline-bringup] $(call inherit-product, hardware/dolby/dolby.mk)
+# Dolby
+$(call inherit-product, hardware/dolby/dolby.mk)
 
-# LunarisDolby (disabled during mainline bringup)
+# DolbyAtmos
+PRODUCT_PACKAGES += \
+    DolbyAtmos
 
 PRODUCT_PACKAGES += \
     android.hardware.audio.service \
@@ -217,10 +219,6 @@ PRODUCT_PACKAGES += \
 # Properties
 include hardware/mediatek/configs/properties/vendor_logtag.mk
 
-# NTF
-PRODUCT_PACKAGES += \
-    nt-fwk.Galaxian
-
 # Glyph
 PRODUCT_PACKAGES += \
     GlyphAdapter \
@@ -230,9 +228,6 @@ PRODUCT_PACKAGES += \
 # Device controls
 PRODUCT_PACKAGES += \
     GalaxianParts
-
-PRODUCT_BOOT_JARS += \
-    nt-fwk.Galaxian
 
 # Media
 PRODUCT_COPY_FILES += \

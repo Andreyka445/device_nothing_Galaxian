@@ -1,7 +1,7 @@
 allow vendor_init proc_touchpanel:file { read write open };
 
-# NTCamera (ro.vendor.nothing.* now typed vendor_nt_camera_prop)
-set_prop(vendor_init, vendor_nt_camera_prop)
+# Nothing vendor properties (ro.vendor.nothing.*)
+set_prop(vendor_init, vendor_nothing_prop)
 
 # Mainline kernel modules & early init
 allow vendor_init vendor_configs_file:system module_load;
