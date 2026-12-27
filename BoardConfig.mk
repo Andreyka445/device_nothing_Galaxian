@@ -72,7 +72,7 @@ TARGET_KERNEL_MIXED_MODE := false
 # Kernel (cmdline - mainline linux-7.4)
 BOARD_KERNEL_CMDLINE := binder.impl=rust
 BOARD_KERNEL_CMDLINE += clk_ignore_unused
-BOARD_KERNEL_CMDLINE += quiet loglevel=0
+BOARD_KERNEL_CMDLINE += loglevel=6
 BOARD_KERNEL_CMDLINE += firmware_class.path=/vendor/firmware/
 BOARD_KERNEL_CMDLINE += log_buf_len=4M
 BOARD_KERNEL_CMDLINE += loop.max_part=7
