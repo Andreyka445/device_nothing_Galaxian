@@ -406,10 +406,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.passpoint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.passpoint.xml \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 
-# Software KeyMint & Gatekeeper for mainline (no Trustonic TEE driver)
-PRODUCT_PACKAGES += \
-    com.android.hardware.keymint.rust_nonsecure \
-    com.android.hardware.gatekeeper.nonsecure
+# KeyMint & Gatekeeper provided by Trustonic TEE HALs in proprietary-files.txt
 
 # Mainline kernel (7.4) is not in AOSP FCM
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
