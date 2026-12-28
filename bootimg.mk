@@ -89,6 +89,10 @@ endef
 
 $(foreach m,$(GALAXIAN_WIFI_MODULES),$(eval $(call galaxian-install-module,$(m))))
 
+$(PRODUCT_OUT)/kernel: $(GALAXIAN_KERNEL_STAMP)
+	@mkdir -p $(dir $@)
+	@cp -f $(GALAXIAN_KERNEL_IMAGE) $@
+
 $(INSTALLED_BOOTIMAGE_TARGET): $(GALAXIAN_UBOOT_LZ4) $(GALAXIAN_KERNEL_STAMP) $(AVBTOOL) $(GALAXIAN_DEVICE_PATH)/tools/make_galaxian_boot_img.py
 	$(call pretty,"Target Galaxian inline boot image: $@")
 	@mkdir -p $(dir $@)

@@ -65,6 +65,7 @@ BOARD_RAMDISK_USE_LZ4 := true
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_USES_GENERIC_KERNEL_IMAGE := true
 # Seamless U-Boot (u-boot-vik v4) + GLXK mainline kernel + native DTB boot.img
+BOARD_CUSTOM_BOOTIMG := true
 BOARD_CUSTOM_BOOTIMG_MK := $(DEVICE_PATH)/bootimg.mk
 TARGET_NO_KERNEL_OVERRIDE := true
 TARGET_KERNEL_MIXED_MODE := false
