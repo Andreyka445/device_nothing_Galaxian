@@ -107,9 +107,9 @@ genfscon sysfs /devices/platform/soc@0/14000000.syscon/mediatek-drm.1.auto      
 genfscon sysfs /devices/platform/soc@0/11201000.usb0/wakeup                                            u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:adc/wakeup                                        u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/wakeup                                       u:object_r:sysfs_wakeup:s0
-genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/power_supply/tcpm-source-psy-11280000.i2c:pmic@34:tcpc/wakeup7 u:object_r:sysfs_wakeup:s0
-genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:battery-gauge/power_supply/mt6375-gauge/wakeup9   u:object_r:sysfs_wakeup:s0
-genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:charger/power_supply/mt6375-charger/wakeup3       u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/power_supply/tcpm-source-psy-11280000.i2c:pmic@34:tcpc/wakeup  u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:battery-gauge/power_supply/mt6375-gauge/wakeup    u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:charger/power_supply/mt6375-charger/wakeup        u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/11201000.usb0/udc                                              u:object_r:sysfs_udc:s0
 genfscon sysfs /devices/platform/soc@0/11280000.i2c/i2c-5/5-0034/11280000.i2c:pmic@34:tcpc/typec      u:object_r:sysfs_usb_nonplat:s0
 genfscon sysfs /devices/platform/soc@0/11201000.usb0/11200000.xhci0/wakeup                          u:object_r:sysfs_wakeup:s0
