@@ -96,6 +96,7 @@ genfscon sysfs /kernel/ged/hal/gpu_utilization u:object_r:vendor_galaxian_gpu_ut
 # system_app without write access. The device name is re-checkable with:
 #   ls /sys/devices/platform/ | grep breathing
 genfscon sysfs /devices/platform/3.breathing_lights/leds/noth_leds u:object_r:vendor_galaxian_glyph:s0
+genfscon sysfs /devices/platform/breathing-lights/leds/noth_leds u:object_r:vendor_galaxian_glyph:s0
 
 # Mainline 7.4 (soc@0) sysfs labels
 genfscon sysfs /devices/platform/soc@0/13000000.gpu                                                    u:object_r:sysfs_gpu:s0
