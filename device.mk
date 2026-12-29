@@ -451,7 +451,7 @@ PRODUCT_COPY_FILES += \
 
 # Display brightness curve and HBM config for drm_hwcomposer local:0
 PRODUCT_COPY_FILES += \
-    vendor/nothing/Galaxian/proprietary/vendor/etc/displayconfig/display_id_4627039422300187648.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_0.xml
+    $(LOCAL_PATH)/configs/display_id_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_0.xml
 
 # MindTheGapps
 $(call inherit-product-if-exists, vendor/gapps/arm64/arm64-vendor.mk)
