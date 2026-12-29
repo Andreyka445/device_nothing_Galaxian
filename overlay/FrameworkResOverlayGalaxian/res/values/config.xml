@@ -571,7 +571,7 @@
     <bool name="config_screen_off_udfps_default_on">true</bool>
     
     <!-- When true, udfps vote is ignored -->
-    <bool name="config_ignoreUdfpsVote">true</bool>
+    <bool name="config_ignoreUdfpsVote">false</bool>
 
     <!-- Reduce haptic feedback intensity to prevent excessive vibration -->
     <integer name="config_defaultHapticFeedbackIntensity">1</integer>

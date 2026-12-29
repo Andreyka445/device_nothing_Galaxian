@@ -15,3 +15,6 @@ allow platform_app_36 cgroup_v2:dir search;
 
 get_prop(platform_app, vendor_camera_prop)
 get_prop(platform_app_36, vendor_camera_prop)
+
+allow platform_app sysfs_panel_feature:file rw_file_perms;
+allow platform_app_36 sysfs_panel_feature:file rw_file_perms;
