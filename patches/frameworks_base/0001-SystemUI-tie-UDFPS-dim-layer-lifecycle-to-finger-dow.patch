@@ -1,0 +1,183 @@
+From 0f61d46e75758c7b85271e0a8d64a239e5866306 Mon Sep 17 00:00:00 2001
+From: Andreyka445 <seleznevandrey186@outlook.com>
+Date: Tue, 29 Dec 2026 19:37:28 +0000
+Subject: [PATCH] SystemUI: tie UDFPS dim layer lifecycle to finger down/up
+ without animation
+
+Change-Id: I25af1032b0cdf012516935cb697d8dc3a1ee4145
+---
+ .../systemui/biometrics/UdfpsController.java  |  6 ++
+ .../biometrics/UdfpsControllerOverlay.kt      |  9 +-
+ .../systemui/biometrics/UdfpsHelper.kt        | 89 ++++++-------------
+ 3 files changed, 43 insertions(+), 61 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+index f189327a0e3e..b8fb929ff961 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsController.java
+@@ -1111,6 +1111,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+             mDeviceEntryFaceAuthInteractor.onUdfpsSensorTouched();
+         }
+         mOnFingerDown = true;
++        if (isOptical()) {
++            mOverlay.showDimLayer();
++        }
+         mFingerprintManager.onPointerDown(requestId, mSensorProps.sensorId, pointerId, x, y,
+                 minor, major, orientation, time, gestureStart, isAod);
+         Trace.endAsyncSection("UdfpsController.e2e.onPointerDown", 0);
+@@ -1171,6 +1174,9 @@ public class UdfpsController implements DozeReceiver, Dumpable {
+             }
+         }
+         mOnFingerDown = false;
++        if (isOptical() && mOverlay != null) {
++            mOverlay.hideDimLayer();
++        }
+         unconfigureDisplay(view);
+         cancelAodSendFingerUpAction();
+     }
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
+index 9bad5e124f0a..151fc9ccc5c1 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsControllerOverlay.kt
+@@ -283,8 +283,15 @@ constructor(
+         return false
+     }
+ 
+-    private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
++    fun showDimLayer() {
+         udfpsHelper?.addDimLayer()
++    }
++
++    fun hideDimLayer() {
++        udfpsHelper?.removeDimLayer()
++    }
++
++    private fun addViewNowOrLater(view: View, animation: UdfpsAnimationViewController<*>?) {
+         addViewRunnable =
+             kotlinx.coroutines.Runnable {
+                 Trace.setCounter("UdfpsAddView", 1)
+diff --git a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+index af069676ce6a..895bafbfdc86 100644
+--- a/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
++++ b/packages/SystemUI/src/com/android/systemui/biometrics/UdfpsHelper.kt
+@@ -91,26 +91,19 @@ class UdfpsHelper(
+         inputFeatures = WindowManager.LayoutParams.INPUT_FEATURE_SPY
+     }
+ 
+-    private val alphaAnimator = ValueAnimator().apply {
+-        duration = 800L
+-        addUpdateListener { animator ->
+-            view.alpha = animator.animatedValue as Float
+-            dimLayoutParams.alpha = animator.animatedValue as Float
+-            try {
+-                windowManager.updateViewLayout(view, dimLayoutParams)
+-            } catch (e: IllegalArgumentException) {
+-                Log.e(TAG, "View not attached to WindowManager", e)
+-            }
+-        }
+-    }
++    private var dimLayerAdded = false
+ 
+     private val displayListener = object : DisplayManager.DisplayListener {
+         override fun onDisplayAdded(displayId: Int) {}
+ 
+         override fun onDisplayChanged(displayId: Int) {
+-            if (displayId == Display.DEFAULT_DISPLAY) {
++            if (displayId == Display.DEFAULT_DISPLAY && dimLayerAdded) {
+                 brightnessToAlpha()
+-                windowManager.updateViewLayout(view, dimLayoutParams)
++                try {
++                    windowManager.updateViewLayout(view, dimLayoutParams)
++                } catch (e: IllegalArgumentException) {
++                    Log.e(TAG, "View not attached to WindowManager", e)
++                }
+             }
+         }
+ 
+@@ -157,61 +150,37 @@ class UdfpsHelper(
+ 
+         Log.i(TAG, "Adjusted Brightness: $adjustedBrightness, Alpha: $targetAlpha")
+ 
+-        alphaAnimator.setFloatValues(view.alpha, targetAlpha)
+-        // Set the dim for both the view and the layout
++        // Set the dim immediately for both the view and the layout
+         view.alpha = targetAlpha
+         dimLayoutParams.alpha = targetAlpha
+     }
+ 
+     fun addDimLayer() {
++        if (dimLayerAdded) return
+         brightnessToAlpha()
+-        windowManager.addView(view, dimLayoutParams)
+-        displayManager.registerDisplayListener(
+-            displayListener,
+-            null,
+-            DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS,
+-        )
+-    }
+-
+-    fun removeDimLayer() {
+-        windowManager.removeView(view)
+-        displayManager.unregisterDisplayListener(displayListener)
+-    }
+-
+-    init {
+-        view.repeatWhenAttached {
+-            repeatOnLifecycle(Lifecycle.State.CREATED) {
+-                listenForBrightnessMirror(this)
+-
+-                if (isKeyguard) {
+-                    listenForShadeTouchability(this)
+-                }
+-            }
+-        }
+-
+-        if (!isKeyguard) {
+-            view.isVisible = true
++        view.isVisible = true
++        try {
++            windowManager.addView(view, dimLayoutParams)
++            dimLayerAdded = true
++            displayManager.registerDisplayListener(
++                displayListener,
++                null,
++                DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS,
++            )
++        } catch (e: Exception) {
++            Log.e(TAG, "Failed to add dim layer", e)
+         }
+     }
+ 
+-    private suspend fun listenForBrightnessMirror(scope: CoroutineScope): Job {
+-        return scope.launch {
+-            brightnessMirrorShowingInteractor.isShowing.collect {
+-                view.isVisible = !it
+-            }
+-        }
+-    }
+-
+-    private suspend fun listenForShadeTouchability(scope: CoroutineScope): Job {
+-        return scope.launch {
+-            shadeInteractor.isShadeTouchable.collect {
+-                view.isVisible = it
+-                if (view.isVisible) {
+-                    brightnessToAlpha()
+-                    alphaAnimator.cancel()
+-                    alphaAnimator.start()
+-                }
+-            }
++    fun removeDimLayer() {
++        if (!dimLayerAdded) return
++        dimLayerAdded = false
++        view.isVisible = false
++        try {
++            windowManager.removeView(view)
++        } catch (e: Exception) {
++            Log.e(TAG, "Failed to remove dim layer", e)
+         }
++        displayManager.unregisterDisplayListener(displayListener)
+     }
+ }
+-- 
+2.43.0
+
