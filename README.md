@@ -33,7 +33,7 @@ drm: https://github.com/LineageOS/android_external_drm_hwcomposer-upstream
 
 external minibgm: https://github.com/LineageOS/android_external_minigbm-upstream
 
-mesa: https://github.com/LineageOS/android_external_mesa
+mesa: https://github.com/Linux-Mainline-for-Galaxian/android_external_mesa
 
 hw/mtk: https://github.com/Nothing-Phone-3a-Lite/hardware_mediatek
 
