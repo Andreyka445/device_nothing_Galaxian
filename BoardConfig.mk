@@ -233,3 +233,6 @@ BOARD_MESA3D_MESON_ARGS += \
 $(call soong_config_set,minigbm_upstream,platform,generic)
 BOARD_VENDOR_SEPOLICY_DIRS += \
     external/minigbm-upstream/cros_gralloc/sepolicy
+
+# UDFPS SurfaceFlinger extension
+$(call soong_config_set,surfaceflinger,udfps_lib,libudfps_extension.Galaxian)

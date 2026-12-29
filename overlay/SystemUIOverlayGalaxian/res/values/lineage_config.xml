@@ -6,4 +6,25 @@
 <resources>
     <!-- Doze: does the long press sensor need a proximity check? -->
     <bool name="doze_long_press_proximity_check">true</bool>
+
+    <!-- Enable framework dimming for GHBM UDFPS on rm69220-vxn -->
+    <bool name="config_udfpsFrameworkDimming">true</bool>
+
+    <!-- Brightness-to-alpha LUT calibrated to display_id_0.xml (~650 nit HBM) -->
+    <string-array name="config_udfpsDimmingBrightnessAlphaArray" translatable="false">
+        <item>0,237</item>
+        <item>126,233</item>
+        <item>326,225</item>
+        <item>442,217</item>
+        <item>615,201</item>
+        <item>974,175</item>
+        <item>1397,146</item>
+        <item>1931,106</item>
+        <item>2299,75</item>
+        <item>2603,51</item>
+        <item>2881,29</item>
+        <item>3126,9</item>
+        <item>3442,0</item>
+        <item>4095,0</item>
+    </string-array>
 </resources>
