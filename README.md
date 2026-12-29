@@ -29,11 +29,11 @@ Kernel modules: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Ga
 
 bootable/u-boot: https://github.com/Linux-Mainline-for-Galaxian/u-boot
 
-https://github.com/LineageOS/android_external_drm_hwcomposer-upstream
+drm: https://github.com/LineageOS/android_external_drm_hwcomposer-upstream
 
-https://github.com/LineageOS/android_external_minigbm-upstream
+external minibgm: https://github.com/LineageOS/android_external_minigbm-upstream
 
-https://github.com/LineageOS/android_external_mesa
+mesa: https://github.com/LineageOS/android_external_mesa
 
 hw/mtk: https://github.com/Nothing-Phone-3a-Lite/hardware_mediatek
 
