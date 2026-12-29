@@ -31,9 +31,13 @@ bootable/u-boot: https://github.com/Linux-Mainline-for-Galaxian/u-boot
 
 drm: https://github.com/LineageOS/android_external_drm_hwcomposer-upstream
 
-external minibgm: https://github.com/LineageOS/android_external_minigbm-upstream
+minigbm: https://github.com/Linux-Mainline-for-Galaxian/android_external_minigbm-upstream
 
 mesa: https://github.com/Linux-Mainline-for-Galaxian/android_external_mesa
+
+libdisplay: https://github.com/LineageOS/android_external_libdisplay-info-upstream
+
+common mainline tree: https://github.com/LineageOS/android_device_mainline_common
 
 hw/mtk: https://github.com/Nothing-Phone-3a-Lite/hardware_mediatek
 
