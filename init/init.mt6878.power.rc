@@ -11,13 +11,24 @@ on init
     write /sys/devices/system/cpu/cpuidle/current_governor teo
 
     # update cpus for cpuset cgroup
-    write /dev/cpuset/top-app/cpus 0-7
+    write /dev/cpuset/top-app/cpus 4-7
     write /dev/cpuset/foreground/cpus 0-7
     write /dev/cpuset/foreground_window/cpus 0-7
     write /dev/cpuset/background/cpus 0-3
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/restricted/cpus 0-3
     write /dev/cpuset/camera-daemon/cpus 0-7
+
+    mkdir /dev/cpuset/surfaceflinger
+    write /dev/cpuset/surfaceflinger/cpus 4-7
+    write /dev/cpuset/surfaceflinger/mems 0
+    chown system system /dev/cpuset/surfaceflinger
+    chown system system /dev/cpuset/surfaceflinger/tasks
+    chown system system /dev/cpuset/surfaceflinger/cgroup.procs
+    # set surfaceflinger to 0775 so SurfaceFlinger can touch it
+    chmod 0775 /dev/cpuset/surfaceflinger
+    chmod 0664 /dev/cpuset/surfaceflinger/tasks
+    chmod 0664 /dev/cpuset/surfaceflinger/cgroup.procs
 
 on charger
     write /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq 0
@@ -59,20 +70,14 @@ on post-fs-data
     write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
     write /dev/cpuctl/top-app/cpu.uclamp.min 100
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/foreground_window/cpu.uclamp.min 25
+    write /dev/cpuctl/foreground_window/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuset/foreground_window/cpus 4-7
+    write /dev/cpuset/top-app/cpus 4-7
     write /dev/cpuctl/background/cpu.uclamp.min 100
     write /dev/cpuctl/background/cpu.uclamp.latency_sensitive 1
 
 on boot
-    mkdir /dev/cpuset/surfaceflinger
-    write /dev/cpuset/surfaceflinger/cpus 4-7
-    write /dev/cpuset/surfaceflinger/mems 0
-    chown system system /dev/cpuset/surfaceflinger
-    chown system system /dev/cpuset/surfaceflinger/tasks
-    chown system system /dev/cpuset/surfaceflinger/cgroup.procs
-    # set surfaceflinger to 0775 so SurfaceFlinger can touch it
-    chmod 0775 /dev/cpuset/surfaceflinger
-    chmod 0664 /dev/cpuset/surfaceflinger/tasks
-    chmod 0664 /dev/cpuset/surfaceflinger/cgroup.procs
 
 
 on property:sys.boot_completed=1
@@ -97,17 +102,21 @@ on property:sys.boot_completed=1
 
     # Utilization Clamping
     # Tuning
-    write /proc/sys/kernel/sched_util_clamp_min_rt_default 128
-    write /proc/sys/kernel/sched_util_clamp_min 128
+    write /proc/sys/kernel/sched_util_clamp_min_rt_default 320
+    write /proc/sys/kernel/sched_util_clamp_min 1024
 
     write /dev/cpuctl/system/cpu.uclamp.min 0
     write /dev/cpuctl/system/cpu.uclamp.latency_sensitive 0
     write /dev/cpuctl/system-background/cpu.uclamp.min 0
     write /dev/cpuctl/system-background/cpu.uclamp.latency_sensitive 0
-    write /dev/cpuctl/foreground/cpu.uclamp.min 0
+    write /dev/cpuctl/foreground/cpu.uclamp.min 25
     write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
-    write /dev/cpuctl/top-app/cpu.uclamp.min 0
+    write /dev/cpuctl/top-app/cpu.uclamp.min 25
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuctl/foreground_window/cpu.uclamp.min 25
+    write /dev/cpuctl/foreground_window/cpu.uclamp.latency_sensitive 1
+    write /dev/cpuset/foreground_window/cpus 4-7
+    write /dev/cpuset/top-app/cpus 4-7
     write /dev/cpuctl/background/cpu.uclamp.min 0
     write /dev/cpuctl/background/cpu.uclamp.latency_sensitive 0
 
@@ -126,3 +135,13 @@ service vendor.gralloc-v2 /vendor/bin/hw/android.hardware.graphics.allocator-V2-
     onrestart restart vendor.hwcomposer-3-2
     onrestart restart camerahalserver
     task_profiles ProcessCapacityHigh HighPerformance
+
+service vendor.hwcomposer-3.drm_upstream /apex/com.android.hardware.graphics.composer/bin/hw/android.hardware.composer.hwc3-service.drm_upstream
+    override
+    class hal animation
+    interface aidl android.hardware.graphics.composer3.IComposer/default
+    user system
+    group graphics drmrpc
+    capabilities SYS_NICE
+    onrestart restart surfaceflinger
+    task_profiles HighPerformance

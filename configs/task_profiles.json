@@ -5,8 +5,7 @@
       "Actions": [
         {
           "Name": "JoinCgroup",
-          "Params":
-          {
+          "Params": {
             "Controller": "cpuset",
             "Path": "surfaceflinger"
           }
@@ -18,8 +17,70 @@
       "Actions": [
         {
           "Name": "JoinCgroup",
-          "Params":
-          {
+          "Params": {
+            "Controller": "cpuset",
+            "Path": "surfaceflinger"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "SCHED_QOS_SENSITIVE_EXTREME",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "top-app"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "SCHED_QOS_SENSITIVE_STANDARD",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "SCHED_QOS_NONE",
+      "Actions": []
+    },
+    {
+      "Name": "PreferIdleSet",
+      "Actions": []
+    },
+    {
+      "Name": "PreferHighCapSet",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpuset",
+            "Path": "surfaceflinger"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "HighPerformance",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpu",
+            "Path": "foreground"
+          }
+        },
+        {
+          "Name": "JoinCgroup",
+          "Params": {
             "Controller": "cpuset",
             "Path": "surfaceflinger"
           }

@@ -171,6 +171,7 @@ on post-fs
 
 on post-fs-data
     mkdir /data/vendor/nfc 0770 nfc nfc
+    mkdir /data/vendor/mcRegistry 0775 system system
     write /proc/bootprof "INIT:post-fs-data"
     wait_for_prop vendor.all.modules.ready 1
     write /proc/bootprof "modprobe: Load_Module_DONE"
