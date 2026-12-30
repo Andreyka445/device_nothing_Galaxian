@@ -183,7 +183,8 @@ for ko in \
     "$KERNEL_OUT/drivers/media/i2c/s5kgn9.ko" \
     "$KERNEL_OUT/drivers/media/i2c/gc16b3.ko" \
     "$KERNEL_OUT/drivers/media/i2c/gc08a3.ko" \
-    "$KERNEL_OUT/drivers/media/i2c/gc02m1.ko"; do
+    "$KERNEL_OUT/drivers/media/i2c/gc02m1.ko" \
+    "$KERNEL_OUT/drivers/nfc/tms-nfc.ko"; do
     base="$(basename "$ko")"
     cp -f "$ko" "$OUT_MODS_DIR/$base"
     llvm-strip --strip-debug "$OUT_MODS_DIR/$base"

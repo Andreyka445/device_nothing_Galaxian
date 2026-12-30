@@ -41,7 +41,8 @@ blob_fixups: blob_fixups_user_type = {
         .replace_needed('libsink.so', 'libsink-mtk.so'),
     'system_ext/lib64/libsink-mtk.so': blob_fixup()
         .add_needed('libaudiotrack_shim.so')
-        .add_needed('libaudioclient_shim.so'),
+        .add_needed('libaudioclient_shim.so')
+        .add_needed('libstagefright_surface_utils.so'),
     'vendor/etc/wifi/p2p_supplicant_overlay.conf': blob_fixup()
         .add_line_if_missing('p2p_go_vht=1'),
     'vendor/etc/wifi/wpa_supplicant.conf': blob_fixup()

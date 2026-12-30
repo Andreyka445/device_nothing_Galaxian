@@ -25,7 +25,7 @@ Vendor tree: https://github.com/Andreyka445/vendor_nothing_galaxian
 
 kernel tree: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian
 
-Kernel modules: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian
+Kernel modules: https://github.com/Linux-Mainline-for-Galaxian/kernel_nothing_Galaxian-modules
 
 bootable/u-boot: https://github.com/Linux-Mainline-for-Galaxian/u-boot
 
@@ -34,6 +34,8 @@ drm: https://github.com/LineageOS/android_external_drm_hwcomposer-upstream
 minigbm: https://github.com/Linux-Mainline-for-Galaxian/android_external_minigbm-upstream
 
 mesa: https://github.com/Linux-Mainline-for-Galaxian/android_external_mesa
+
+prebuilts/mesa-build-dep: https://github.com/LineageOS/android_prebuilts_mesa-build-dep
 
 libdisplay: https://github.com/LineageOS/android_external_libdisplay-info-upstream
 

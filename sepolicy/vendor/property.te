@@ -1,5 +1,4 @@
 # Fingerprint
-vendor_restricted_prop(vendor_fingerprint_prop)
 vendor_public_prop(vendor_nothing_property)
 
 # TEE
