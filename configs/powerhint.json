@@ -124,7 +124,7 @@
         "45",
         "60"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
@@ -133,12 +133,13 @@
       "Values": [
         "0",
         "25",
+        "35",
         "40",
         "60",
         "80",
         "100"
       ],
-      "DefaultIndex": 1,
+      "DefaultIndex": 2,
       "ResetOnInit": true
     },
     {
@@ -358,7 +359,7 @@
       "PowerHint": "DISPLAY_UPDATE_IMMINENT",
       "Node": "CPUBigClusterMinFreq",
       "Duration": 300,
-      "Value": "1800000"
+      "Value": "2000000"
     }
   ],
   "AdpfConfig": [

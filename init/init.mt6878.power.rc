@@ -10,6 +10,9 @@ on init
     # Set teo as cpu idle governor
     write /sys/devices/system/cpu/cpuidle/current_governor teo
 
+    # Expedite RCU grace periods (eliminates 20-30ms OomAdjuster/cgroup stalls)
+    write /sys/kernel/rcu_expedited 1
+
     # update cpus for cpuset cgroup
     write /dev/cpuset/top-app/cpus 4-7
     write /dev/cpuset/foreground/cpus 0-7
@@ -109,11 +112,11 @@ on property:sys.boot_completed=1
     write /dev/cpuctl/system/cpu.uclamp.latency_sensitive 0
     write /dev/cpuctl/system-background/cpu.uclamp.min 0
     write /dev/cpuctl/system-background/cpu.uclamp.latency_sensitive 0
-    write /dev/cpuctl/foreground/cpu.uclamp.min 25
+    write /dev/cpuctl/foreground/cpu.uclamp.min 35
     write /dev/cpuctl/foreground/cpu.uclamp.latency_sensitive 1
-    write /dev/cpuctl/top-app/cpu.uclamp.min 25
+    write /dev/cpuctl/top-app/cpu.uclamp.min 35
     write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
-    write /dev/cpuctl/foreground_window/cpu.uclamp.min 25
+    write /dev/cpuctl/foreground_window/cpu.uclamp.min 35
     write /dev/cpuctl/foreground_window/cpu.uclamp.latency_sensitive 1
     write /dev/cpuset/foreground_window/cpus 4-7
     write /dev/cpuset/top-app/cpus 4-7
@@ -122,6 +125,9 @@ on property:sys.boot_completed=1
 
     # start cpuqos
     write /sys/devices/system/cpu/cpuqos/cpuqos_boot_complete 1
+
+    # Ensure expedited RCU stays enabled after boot
+    write /sys/kernel/rcu_expedited 1
 
     # Enable PowerHAL hint processing
     setprop vendor.powerhal.init 1
@@ -140,6 +146,15 @@ service vendor.hwcomposer-3.drm_upstream /apex/com.android.hardware.graphics.com
     override
     class hal animation
     interface aidl android.hardware.graphics.composer3.IComposer/default
+    user system
+    group graphics drmrpc
+    capabilities SYS_NICE
+    onrestart restart surfaceflinger
+    task_profiles HighPerformance
+
+service vendor.graphics.allocator.minigbm_upstream /apex/com.android.hardware.graphics.allocator/bin/hw/android.hardware.graphics.allocator-service.minigbm_upstream
+    override
+    class hal animation
     user system
     group graphics drmrpc
     capabilities SYS_NICE

@@ -19,3 +19,6 @@ type sysfs_nvmem, fs_type, sysfs_type;
 
 # Touchpanel
 type proc_touchpanel, fs_type, proc_type;
+
+# RCU expedited
+type sysfs_rcu_expedited, fs_type, sysfs_type;

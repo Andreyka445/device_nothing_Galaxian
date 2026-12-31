@@ -77,6 +77,7 @@ debug.hwui.renderer=skiagl
 debug.hwui.use_hint_manager=true
 debug.mediatek.disp_decompress=1
 debug.renderengine.backend=skiaglthreaded
+debug.renderengine.blur_algorithm=kawase
 ro.hardware.egl=mesa
 # ro.hardware.vulkan=panfrost (panvk does not support Mali-G615 arch 11)
 ro.opengles.version=196609
@@ -267,7 +268,8 @@ debug.sf.earlyGl.app.duration=11000000
 debug.sf.treat_170m_as_sRGB=1
 persist.log.tag.drmhwc=E
 ro.vendor.hwc.drm.present_fence_not_reliable=1
-vendor.hwc.backend_override=client
+vendor.hwc.backend_override=generic
+vendor.hwc.drm.scale_with_gpu=1
 ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
 ro.surface_flinger.game_default_frame_rate_override=60
 ro.surface_flinger.has_HDR_display=false
@@ -281,7 +283,7 @@ ro.surface_flinger.supports_background_blur=0
 debug.sf.region_sampling_period_ns=500000000
 debug.sf.region_sampling_timer_timeout_ns=500000000
 ro.surface_flinger.uclamp.min=384
-ro.surface_flinger.use_context_priority=false
+ro.surface_flinger.use_context_priority=true
 ro.surface_flinger.use_content_detection_for_refresh_rate=false
 
 # Thermal

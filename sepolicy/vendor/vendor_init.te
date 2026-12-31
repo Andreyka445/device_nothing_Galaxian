@@ -7,3 +7,6 @@ set_prop(vendor_init, vendor_nothing_prop)
 allow vendor_init vendor_configs_file:system module_load;
 allow vendor_init self:capability2 block_suspend;
 allow vendor_init self:key write;
+
+# Expedited RCU grace periods
+allow vendor_init sysfs_rcu_expedited:file { open write };
